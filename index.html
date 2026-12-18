@@ -23,7 +23,7 @@
   .bc-topbar .search-wrap input { width:100%; height:30px; border:none; border-radius:4px; padding:0 10px; }
   .bc-topbar .search-results { position:absolute; top:34px; left:0; right:0; background:#fff; z-index:20; max-height:260px; overflow:auto; color:#000; border-radius:4px; box-shadow:0 4px 16px rgba(0,0,0,.2); }
   .bc-topbar .search-results div { padding:8px 12px; cursor:pointer; border-bottom:1px solid #eee; }
-  .bc-topbar .cash-chip { background:#FFD7D7; color:#8B0000; padding:4px 10px; border-radius:14px; font-size:12px; font-weight:700; }
+  .bc-topbar .cash-chip { background:#FFD7D7; color:#8B0000; padding:4px 10px; border-radius:14px; font-size:12px; font-weight:700; cursor:pointer; }
   .bc-topbar .day-chip { background:rgba(255,255,255,.2); padding:4px 10px; border-radius:4px; font-size:12px; font-weight:700; cursor:pointer; }
   .bc-topbar .user-chip { display:flex; align-items:center; gap:6px; font-size:12px; }
   .bc-topbar .avatar { width:26px; height:26px; background:#fff; color:var(--bc-primary); border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; }
@@ -60,18 +60,44 @@
   .bc-form-grid input,.bc-form-grid select { height:30px; border:1px solid #8A8886; border-radius:4px; padding:0 8px; width:100%; }
   .bc-status-bar { height:28px; background:var(--bc-primary); color:#fff; display:flex; align-items:center; padding:0 14px; font-size:12px; justify-content:space-between; }
   .hidden { display:none !important; }
+
+  /* Posting result panel */
+  .posting-panel {
+    background: #fff; border: 2px solid var(--bc-success); border-radius: 8px;
+    padding: 16px; margin-top: 14px; box-shadow: 0 2px 8px rgba(16,124,16,0.15);
+  }
+  .posting-panel h3 { margin: 0 0 12px 0; color: var(--bc-success); font-size: 16px; display:flex; align-items:center; gap:8px; }
+  .posting-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .posting-box {
+    background: #F8F8F8; border-radius: 6px; padding: 12px; border-left: 4px solid var(--bc-primary);
+  }
+  .posting-box.debit { border-left-color: var(--bc-danger); }
+  .posting-box.credit { border-left-color: var(--bc-success); }
+  .posting-box .box-title { font-size: 11px; font-weight: 700; color: var(--bc-text-secondary); text-transform: uppercase; margin-bottom: 6px; }
+  .posting-box .box-account { font-weight: 700; font-size: 13px; margin-bottom: 2px; word-break: break-word; }
+  .posting-box .box-name { font-size: 12px; color: var(--bc-text-secondary); margin-bottom: 8px; word-break: break-word; }
+  .posting-box .box-line { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; border-top: 1px dashed #ddd; }
+  .posting-box .box-line span:last-child { font-weight: 700; }
+  .posting-box .box-line.balance { color: var(--bc-primary); font-weight: 700; }
+  .posting-desc { background: #FFF8E1; border-left: 4px solid var(--bc-warning); padding: 8px 12px; border-radius: 4px; font-size: 12px; margin-top: 8px; }
 </style>
 </head>
 <body>
 
+<!-- ==================== LOGIN (NO SOL REQUIRED) ==================== -->
 <div id="loginView">
   <div class="bc-login-card">
     <div class="brand">nEPCBSnp</div>
     <div class="sub">Core Banking Solution</div>
     <div style="height:16px"></div>
-    <div class="bc-login-field"><label>User Name</label><input id="loginUser" class="upper" autofocus></div>
-    <div class="bc-login-field"><label>Password</label><input id="loginPass" type="password"></div>
-    <div class="bc-login-field"><label>SOL ID</label><input id="loginSol" class="upper" maxlength="6" value="100001"></div>
+    <div class="bc-login-field">
+      <label>User Name</label>
+      <input id="loginUser" autofocus placeholder="Enter user ID">
+    </div>
+    <div class="bc-login-field">
+      <label>Password</label>
+      <input id="loginPass" type="password" placeholder="Enter password" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
     <button class="bc-btn-primary" onclick="doLogin()">Sign in</button>
     <div class="bc-login-msg" id="loginStatus"></div>
   </div>
@@ -157,10 +183,9 @@
   async function doLogin() {
     const user_id = document.getElementById('loginUser').value.trim().toUpperCase();
     const password = document.getElementById('loginPass').value;
-    const sol_id = document.getElementById('loginSol').value.trim().toUpperCase();
-    if (!user_id || !password || !sol_id) { document.getElementById('loginStatus').textContent = 'All fields required'; return; }
+    if (!user_id || !password) { document.getElementById('loginStatus').textContent = 'User ID and Password required'; return; }
     try {
-      const data = await api('/api/login', { method:'POST', body: JSON.stringify({ user_id, password, sol_id }) });
+      const data = await api('/api/login', { method:'POST', body: JSON.stringify({ user_id, password }) });
       token = data.token; currentSol = data.session.sol_id; currentRole = data.session.role;
       document.getElementById('userName').textContent = data.session.full_name || data.session.user_id;
       document.getElementById('userRole').textContent = currentRole;
@@ -174,6 +199,7 @@
   async function doLogout() {
     if (token) { try { await api('/api/logout', { method:'POST' }); } catch(e){} }
     token = null; cbsView.style.display = 'none'; loginView.classList.remove('hidden');
+    document.getElementById('loginPass').value = '';
   }
 
   async function refreshCashChip() {
@@ -220,6 +246,65 @@
     if (map[page]) map[page]();
   }
 
+  // ========== POSTING RESULT PANEL (SHOWS DR / CR / NEW BALANCE) ==========
+  function renderPostingPanel(p) {
+    if (!p) return '';
+    const isTransfer = p.type === 'TRANSFER';
+    const isDeposit = p.type === 'DEPOSIT';
+    const isWithdraw = p.type === 'WITHDRAW';
+
+    let html = `<div class="posting-panel">
+      <h3>✅ Transaction Posted Successfully — Doc No ${p.tran_id}</h3>
+      <div class="posting-grid">`;
+
+    if (isTransfer) {
+      // FROM (DR)
+      html += `<div class="posting-box debit">
+        <div class="box-title">🔴 FROM ACCOUNT (DEBIT)</div>
+        <div class="box-account">${p.from.account_id}</div>
+        <div class="box-name">${p.from.name}</div>
+        <div class="box-line"><span>Debit Amount</span><span>NPR ${p.from.debit.toLocaleString(undefined,{minimumFractionDigits:2})}</span></div>
+        <div class="box-line"><span>Credit Amount</span><span>NPR 0.00</span></div>
+        <div class="box-line balance"><span>Balance After Posting</span><span>NPR ${p.from.new_balance.toLocaleString(undefined,{minimumFractionDigits:2})}</span></div>
+      </div>`;
+      // TO (CR)
+      html += `<div class="posting-box credit">
+        <div class="box-title">🟢 TO ACCOUNT (CREDIT)</div>
+        <div class="box-account">${p.to.account_id}</div>
+        <div class="box-name">${p.to.name}</div>
+        <div class="box-line"><span>Debit Amount</span><span>NPR 0.00</span></div>
+        <div class="box-line"><span>Credit Amount</span><span>NPR ${p.to.credit.toLocaleString(undefined,{minimumFractionDigits:2})}</span></div>
+        <div class="box-line balance"><span>Balance After Posting</span><span>NPR ${p.to.new_balance.toLocaleString(undefined,{minimumFractionDigits:2})}</span></div>
+      </div>`;
+    } else {
+      // Customer account
+      html += `<div class="posting-box ${isDeposit ? 'credit' : 'debit'}">
+        <div class="box-title">${isDeposit ? '🟢 CUSTOMER ACCOUNT (CREDIT)' : '🔴 CUSTOMER ACCOUNT (DEBIT)'}</div>
+        <div class="box-account">${p.account.account_id}</div>
+        <div class="box-name">${p.account.name}</div>
+        <div class="box-line"><span>Debit Amount</span><span>NPR ${p.account.debit.toLocaleString(undefined,{minimumFractionDigits:2})}</span></div>
+        <div class="box-line"><span>Credit Amount</span><span>NPR ${p.account.credit.toLocaleString(undefined,{minimumFractionDigits:2})}</span></div>
+        <div class="box-line balance"><span>Balance After Posting</span><span>NPR ${p.account.new_balance.toLocaleString(undefined,{minimumFractionDigits:2})}</span></div>
+      </div>`;
+      // Vault account
+      html += `<div class="posting-box ${isDeposit ? 'debit' : 'credit'}">
+        <div class="box-title">${isDeposit ? '🔴 CASH VAULT (DEBIT)' : '🟢 CASH VAULT (CREDIT)'}</div>
+        <div class="box-account">${p.vault.account_id}</div>
+        <div class="box-name">${p.vault.name}</div>
+        <div class="box-line"><span>Debit Amount</span><span>NPR ${p.vault.debit.toLocaleString(undefined,{minimumFractionDigits:2})}</span></div>
+        <div class="box-line"><span>Credit Amount</span><span>NPR ${p.vault.credit.toLocaleString(undefined,{minimumFractionDigits:2})}</span></div>
+        <div class="box-line balance"><span>Balance After Posting</span><span>NPR ${p.vault.new_balance.toLocaleString(undefined,{minimumFractionDigits:2})}</span></div>
+      </div>`;
+    }
+
+    html += `</div>`;
+    if (p.description) {
+      html += `<div class="posting-desc"><b>Description:</b> ${p.description}</div>`;
+    }
+    html += `</div>`;
+    return html;
+  }
+
   // ========== ROLE CENTER ==========
   async function renderRoleCenter() {
     contentArea.innerHTML = `<div class="bc-page-header"><h2>Role Center — nEPCBSnp</h2><div><button class="bc-btn" onclick="toggleDay()">📅 Day Open / Close</button></div></div><div id="rc">Loading...</div>`;
@@ -241,7 +326,7 @@
     } catch(e){ document.getElementById('rc').textContent = e.message; }
   }
 
-  // ========== CUSTOMER ACCOUNTS (Top, simplified columns - no address/sol/scheme in list) ==========
+  // ========== CUSTOMER ACCOUNTS ==========
   async function renderCustomerAccounts() {
     contentArea.innerHTML = `
       <div class="bc-page-header">
@@ -287,7 +372,7 @@
     renderCustomerRows(allAccountsCache.filter(a => !['CASH','RECON','NRB'].includes(a.account_type) && (a.account_id.includes(q) || a.holder_name.includes(q))));
   }
 
-  // ========== BACK OFFICE ACCOUNTS (Separate Menu, always DR balance shown) ==========
+  // ========== BACK OFFICE ACCOUNTS ==========
   async function renderBackOfficeAccounts() {
     contentArea.innerHTML = `
       <div class="bc-page-header"><h2>Back Office Accounts — Cash Vault / Reconciliation / NRB</h2>
@@ -321,7 +406,7 @@
       </tr>`).join('');
   }
 
-  // ========== ACCOUNT CARD (full details appear only after clicking) ==========
+  // ========== ACCOUNT CARD ==========
   async function openAccountCard(accountId) {
     contentArea.innerHTML = `<div>Loading...</div>`;
     const [acct, ledger] = await Promise.all([api(`/api/account/${encodeURIComponent(accountId)}`), api(`/api/acli/${encodeURIComponent(accountId)}`)]);
@@ -390,7 +475,6 @@
     setStatus(d.message); openAccountCard(id);
   }
 
-  // ========== STATEMENT PRINT (Name, Address, Interest Rate, date-wise entries) ==========
   async function printStatement(accountId) {
     const d = await api(`/api/statement/${encodeURIComponent(accountId)}`);
     const a = d.account;
@@ -410,7 +494,7 @@
     win.document.close();
   }
 
-  // ========== LEDGER PAGE (SEARCH BY NAME FIXED) ==========
+  // ========== LEDGER PAGE ==========
   function renderLedgerPage() {
     contentArea.innerHTML = `
       <div class="bc-page-header"><h2>Account Ledger</h2></div>
@@ -432,11 +516,9 @@
   async function fetchLedgerPage() {
     const q = document.getElementById('acliAcc').value.trim();
     if (!q) { setStatus('Enter Account ID or Name', true); return; }
-    // First search by ID or name
     const s = await api('/api/search-accounts?q=' + encodeURIComponent(q));
     if (!s.accounts.length) { setStatus('No matching accounts found', true); return; }
     if (s.accounts.length > 1 && !/^\d{10,}$/.test(q)) {
-      // Show selectable list
       const listDiv = document.getElementById('acliSearchList');
       listDiv.innerHTML = s.accounts.map(a => `<div style="padding:4px 8px;border-bottom:1px solid #eee;cursor:pointer;" onclick="document.getElementById('acliAcc').value='${a.account_id}';fetchLedgerPage()"><b>${a.account_id}</b> — ${a.holder_name} — Balance NPR ${a.balance.toFixed(2)}</div>`).join('');
       return;
@@ -458,7 +540,8 @@
         <div>Account ID / Name</div><input id="depAcc" placeholder="ID or Name">
         <div>Amount (NPR)</div><input id="depAmount" type="number" value="5000.00">
         <div>Particulars</div><input id="depPart" value="CASH DEPOSIT" style="grid-column:span 3;">
-      </div><div style="margin-top:10px;"><button class="bc-btn primary" onclick="submitDeposit()">💾 Post Deposit</button></div></div>`;
+      </div><div style="margin-top:10px;"><button class="bc-btn primary" onclick="submitDeposit()">💾 Post Deposit</button></div></div>
+      <div id="depositResult"></div>`;
   }
   async function submitDeposit() {
     let acc = document.getElementById('depAcc').value.trim().toUpperCase();
@@ -468,7 +551,9 @@
     }
     try {
       const d = await api('/api/deposit', { method:'POST', body: JSON.stringify({ account_id:acc, amount:parseFloat(document.getElementById('depAmount').value), particulars:document.getElementById('depPart').value.toUpperCase() }) });
-      setStatus(d.message); await refreshCashChip();
+      setStatus(d.message);
+      if (d.posting) document.getElementById('depositResult').innerHTML = renderPostingPanel(d.posting);
+      await refreshCashChip();
     } catch(e){ setStatus(e.message, true); }
   }
 
@@ -478,7 +563,8 @@
         <div>Account ID / Name</div><input id="wdrAcc" placeholder="ID or Name">
         <div>Amount (NPR)</div><input id="wdrAmount" type="number" value="2000.00">
         <div>Particulars</div><input id="wdrPart" value="CASH WITHDRAWAL" style="grid-column:span 3;">
-      </div><div style="margin-top:10px;"><button class="bc-btn primary" onclick="submitWithdraw()">💾 Post Withdrawal</button></div></div>`;
+      </div><div style="margin-top:10px;"><button class="bc-btn primary" onclick="submitWithdraw()">💾 Post Withdrawal</button></div></div>
+      <div id="withdrawResult"></div>`;
   }
   async function submitWithdraw() {
     let acc = document.getElementById('wdrAcc').value.trim().toUpperCase();
@@ -488,7 +574,9 @@
     }
     try {
       const d = await api('/api/withdraw', { method:'POST', body: JSON.stringify({ account_id:acc, amount:parseFloat(document.getElementById('wdrAmount').value), particulars:document.getElementById('wdrPart').value.toUpperCase() }) });
-      setStatus(d.message); await refreshCashChip();
+      setStatus(d.message);
+      if (d.posting) document.getElementById('withdrawResult').innerHTML = renderPostingPanel(d.posting);
+      await refreshCashChip();
     } catch(e){ setStatus(e.message, true); }
   }
 
@@ -498,8 +586,12 @@
         <div>From (DR)</div><input id="tmDrAcc" placeholder="ID or Name">
         <div>To (CR)</div><input id="tmCrAcc" placeholder="ID or Name">
         <div>Amount</div><input id="tmAmount" type="number" value="1000.00">
-        <div>Particulars</div><input id="tmPart" value="FUND TRANSFER">
-      </div><div style="margin-top:10px;"><button class="bc-btn primary" onclick="submitTransfer()">💾 Post Transfer</button></div></div>`;
+        <div>Particulars (optional)</div><input id="tmPart" value="FUND TRANSFER">
+      </div>
+      <div style="margin-top:10px;"><button class="bc-btn primary" onclick="submitTransfer()">💾 Post Transfer</button></div>
+      <div style="font-size:12px;color:#605E5C;margin-top:6px;">ℹ️ Description will automatically include FROM and TO account ID/name (long names shortened but clear).</div>
+      </div>
+      <div id="transferResult"></div>`;
   }
   async function submitTransfer() {
     let dr = document.getElementById('tmDrAcc').value.trim().toUpperCase();
@@ -509,6 +601,8 @@
     try {
       const d = await api('/api/tm', { method:'POST', body: JSON.stringify({ dr_acc:dr, cr_acc:cr, amount:parseFloat(document.getElementById('tmAmount').value), particulars:document.getElementById('tmPart').value.toUpperCase() }) });
       setStatus(d.message);
+      if (d.posting) document.getElementById('transferResult').innerHTML = renderPostingPanel(d.posting);
+      await refreshCashChip();
     } catch(e){ setStatus(e.message, true); }
   }
 
@@ -559,7 +653,7 @@
       <tbody>${d.accounts.map(a=>`<tr><td>${a.account_id}</td><td>${a.holder_name}</td><td>${a.account_type}</td><td class="num">${a.balance.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`;
   }
 
-  // ========== USERS (ALL COLUMNS EDITABLE) ==========
+  // ========== USERS (EDITABLE) ==========
   async function renderUsersPage() {
     const d = await api('/api/users');
     allUsersCache = d.users;
@@ -600,7 +694,7 @@
     } catch(e){ setStatus(e.message, true); }
   }
 
-  // ========== BRANCHES / SOL (ALL COLUMNS EDITABLE) ==========
+  // ========== BRANCHES / SOL (EDITABLE) ==========
   async function renderBranchesPage() {
     const d = await api('/api/branches');
     allBranchesCache = d.branches;
@@ -653,7 +747,7 @@
     document.getElementById('copilotInput').value = '';
   }
 
-  document.querySelectorAll('input').forEach(el => el.addEventListener('input', () => { if (el.classList.contains('upper')) el.value = el.value.toUpperCase(); }));
+  document.querySelectorAll('input.upper').forEach(el => el.addEventListener('input', () => { el.value = el.value.toUpperCase(); }));
 </script>
 </body>
 </html>
