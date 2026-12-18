@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>nEPCBSnp — Operation & Loan Edition</title>
+<title>nEPCBSnp — T24 Grade Core Banking Platform</title>
 <style>
   :root { --t24-red:#8B0000; --t24-red-dark:#5A0000; --t24-peach:#FFD9B3; --t24-peach-light:#FFE4C4; --t24-blue:#000080; --t24-bg:#F3F2F1; --t24-surface:#FFFFFF; --t24-border:#EDEBE9; --t24-text:#323130; --t24-text-secondary:#605E5C; --t24-success:#107C10; --t24-warning:#FFB900; --t24-danger:#D13438; --t24-selected:#EFF6FC; }
   * { box-sizing:border-box; font-family:"Segoe UI","Courier New",Arial,sans-serif; font-size:13px; }
@@ -34,9 +34,10 @@
   .t24-cmdline button { height:26px; background:#c0c0c0; border:2px outset #fff; padding:0 12px; font-weight:700; cursor:pointer; color:#000; }
 
   .t24-main { flex:1; display:flex; overflow:hidden; }
-  .t24-nav { width:230px; background:var(--t24-peach); border-right:2px inset #c08050; overflow-y:auto; padding:8px; }
-  .t24-nav .nav-section { font-size:11px; font-weight:700; color:#5c3a00; text-transform:uppercase; padding:10px 6px 3px; letter-spacing:.5px; }
-  .t24-nav .nav-item { padding:6px 8px; cursor:pointer; display:flex; align-items:center; gap:8px; font-size:12px; color:#000; border-left:3px solid transparent; }
+  .t24-nav { width:240px; background:var(--t24-peach); border-right:2px inset #c08050; overflow-y:auto; padding:8px; }
+  .t24-nav .nav-section { font-size:11px; font-weight:700; color:#5c3a00; text-transform:uppercase; padding:10px 6px 3px; letter-spacing:.5px; cursor:pointer; display:flex; justify-content:space-between; }
+  .t24-nav .nav-section:hover { background:#ffe9c8; }
+  .t24-nav .nav-item { padding:6px 8px 6px 16px; cursor:pointer; display:flex; align-items:center; gap:8px; font-size:12px; color:#000; border-left:3px solid transparent; }
   .t24-nav .nav-item:hover { background:#ffe9c8; }
   .t24-nav .nav-item.active { background:#fff3d6; border-left-color:#8B0000; font-weight:700; color:#8B0000; }
   .t24-nav .nav-item .opt { color:#004080; font-weight:700; margin-left:auto; font-size:10px; }
@@ -93,6 +94,9 @@
   .posting-box .box-line span:last-child { font-weight:700; }
   .posting-box .box-line.balance { color:#0078D4; font-weight:700; }
   .posting-desc { background:#FFF8E1; border-left:4px solid #FFB900; padding:6px 10px; border-radius:3px; font-size:11px; margin-top:8px; }
+  .search-results { background:#fff; border:1px solid #c08050; max-height:200px; overflow-y:auto; margin-top:4px; }
+  .search-results div { padding:5px 8px; cursor:pointer; border-bottom:1px solid #eee; font-size:12px; }
+  .search-results div:hover { background:#fff3d6; }
 </style>
 </head>
 <body>
@@ -100,7 +104,7 @@
 <div id="loginView">
   <div class="t24-login-card">
     <div class="t24-brand">nEPCBSnp</div>
-    <div class="t24-sub">Operation & Loan Core Banking Solution</div>
+    <div class="t24-sub">T24 Grade Core Banking Platform</div>
     <div style="height:14px"></div>
     <div class="t24-field"><label>User Name</label><input id="loginUser" autofocus placeholder="Enter user ID"></div>
     <div class="t24-field"><label>Password</label><input id="loginPass" type="password" placeholder="Enter password" onkeydown="if(event.key==='Enter')doLogin()"></div>
@@ -125,7 +129,7 @@
 
   <div class="t24-cmdline">
     <label>&gt;</label>
-    <input id="cmdInput" placeholder="T24 command: ENQ AC.LIST | ENQ STMT 10010000010010 | FUND.TRANSFER | TELLER | CUSTOMER | APPROVAL | DAY.CLOSE" onkeydown="if(event.key==='Enter')runCommand()">
+    <input id="cmdInput" placeholder="T24 command: ENQ AC.LIST | ENQ STMT 10011000010010 | FUND.TRANSFER | TELLER | CUSTOMER | APPROVAL | DAY.CLOSE" onkeydown="if(event.key==='Enter')runCommand()">
     <button onclick="runCommand()">EXECUTE</button>
   </div>
 
@@ -145,6 +149,7 @@
   let token = null, currentSol = '1001', currentRole = '', currentPage = 'roleCenter';
   let allAccountsCache = [], allUsersCache = [], allBranchesCache = [], allCustomersCache = [], allSchemesCache = [];
   let dayStatus = 'OPEN';
+  let sectionState = { 'Operation': true, 'Loan': true, 'Back Office': true, 'System / Setting': true, 'Other Services': true };
 
   const loginView = document.getElementById('loginView');
   const cbsView = document.getElementById('cbsView');
@@ -184,46 +189,68 @@
     document.getElementById('loginPass').value = '';
   }
 
-  // Role-based menu visibility
+  function toggleSection(name) {
+    sectionState[name] = !sectionState[name];
+    buildNav();
+  }
+
   function buildNav() {
     const isSuper = currentRole === 'OPUSER';
     const isAdminOrChecker = currentRole === 'ADMIN' || currentRole === 'CHECKER';
     let html = '';
-    html += `<div class="nav-section">Home</div>
-      <div class="nav-item active" data-page="roleCenter" onclick="showPage('roleCenter')">🏠 Dashboard <span class="opt">HOME</span></div>`;
+    html += `<div class="nav-item active" data-page="roleCenter" onclick="showPage('roleCenter')">🏠 Dashboard <span class="opt">HOME</span></div>`;
 
-    // OPERATION MENU (shown to everyone)
-    html += `<div class="nav-section">Operation</div>
-      <div class="nav-item" data-page="customers" onclick="showPage('customers')">👤 CUSTOMER <span class="opt">CUSTOMER</span></div>
-      <div class="nav-item" data-page="accounts" onclick="showPage('accounts')">📁 AC.LIST (Accounts) <span class="opt">AC.LIST</span></div>
-      <div class="nav-item" data-page="openAccount" onclick="showPage('openAccount')">➕ AC.OPEN <span class="opt">AC.OPEN</span></div>
-      <div class="nav-item" data-page="ledger" onclick="showPage('ledger')">📒 AC.LEDGER <span class="opt">AC.LEDGER</span></div>
-      <div class="nav-item" data-page="deposit" onclick="showPage('deposit')">💰 TELLER.DEPOSIT <span class="opt">TELLER</span></div>
-      <div class="nav-item" data-page="withdraw" onclick="showPage('withdraw')">💸 TELLER.WITHDRAW <span class="opt">TELLER</span></div>
-      <div class="nav-item" data-page="transfer" onclick="showPage('transfer')">🔁 FUND.TRANSFER <span class="opt">FT</span></div>`;
-
-    // LOAN MENU (shown to everyone)
-    html += `<div class="nav-section">Loan</div>
-      <div class="nav-item" data-page="loanAccounts" onclick="showPage('loanAccounts')">🏠 LOAN.ACCOUNTS <span class="opt">LOAN.LIST</span></div>
-      <div class="nav-item" data-page="openLoan" onclick="showPage('openLoan')">➕ LOAN.OPEN <span class="opt">LOAN.OPEN</span></div>
-      <div class="nav-item" data-page="loanRepay" onclick="showPage('loanRepay')">💳 LOAN.REPAY <span class="opt">LOAN.REPAY</span></div>`;
-
-    // Back office (admin/checker/opuser)
-    if (isSuper || isAdminOrChecker) {
-      html += `<div class="nav-section">Back Office</div>
-        <div class="nav-item" data-page="backOffice" onclick="showPage('backOffice')">🏦 INTERNAL.ACCT <span class="opt">INT.ACCT</span></div>
-        <div class="nav-item" data-page="approvals" onclick="showPage('approvals')">✅ INAU / APPROVAL <span class="opt">INAU</span></div>
-        <div class="nav-item" data-page="trialBalance" onclick="showPage('trialBalance')">📊 REPORT.TB <span class="opt">TB</span></div>`;
+    function sectionHeader(name) {
+      return `<div class="nav-section" onclick="toggleSection('${name}')">${name} <span>${sectionState[name] ? '▼' : '▶'}</span></div>`;
     }
 
-    // SYSTEM / SETTINGS - only for OPUSER
+    // OPERATION
+    html += sectionHeader('Operation');
+    if (sectionState['Operation']) {
+      html += `<div class="nav-item" data-page="customers" onclick="showPage('customers')">👤 CUSTOMER <span class="opt">CUST</span></div>
+        <div class="nav-item" data-page="accounts" onclick="showPage('accounts')">📁 AC.LIST <span class="opt">AC.LIST</span></div>
+        <div class="nav-item" data-page="openAccount" onclick="showPage('openAccount')">➕ AC.OPEN <span class="opt">AC.OPEN</span></div>
+        <div class="nav-item" data-page="ledger" onclick="showPage('ledger')">📒 AC.LEDGER <span class="opt">AC.LEDGER</span></div>
+        <div class="nav-item" data-page="deposit" onclick="showPage('deposit')">💰 TELLER.DEPOSIT <span class="opt">TELLER</span></div>
+        <div class="nav-item" data-page="withdraw" onclick="showPage('withdraw')">💸 TELLER.WITHDRAW <span class="opt">TELLER</span></div>
+        <div class="nav-item" data-page="transfer" onclick="showPage('transfer')">🔁 FUND.TRANSFER <span class="opt">FT</span></div>
+        <div class="nav-item" data-page="fdOpen" onclick="showPage('fdOpen')">🏛️ FD.OPEN <span class="opt">FD</span></div>
+        <div class="nav-item" data-page="balCert" onclick="showPage('balCert')">📄 BAL.CERT <span class="opt">BAL.CERT</span></div>`;
+    }
+
+    // LOAN
+    html += sectionHeader('Loan');
+    if (sectionState['Loan']) {
+      html += `<div class="nav-item" data-page="loanAccounts" onclick="showPage('loanAccounts')">🏠 LOAN.ACCOUNTS <span class="opt">LOAN.LIST</span></div>
+        <div class="nav-item" data-page="openLoan" onclick="showPage('openLoan')">➕ LOAN.OPEN <span class="opt">LOAN.OPEN</span></div>`;
+    }
+
+    if (isSuper || isAdminOrChecker) {
+      html += sectionHeader('Back Office');
+      if (sectionState['Back Office']) {
+        html += `<div class="nav-item" data-page="backOffice" onclick="showPage('backOffice')">🏦 INTERNAL.ACCT <span class="opt">INT.ACCT</span></div>
+          <div class="nav-item" data-page="approvals" onclick="showPage('approvals')">✅ INAU / APPROVAL <span class="opt">INAU</span></div>
+          <div class="nav-item" data-page="trialBalance" onclick="showPage('trialBalance')">📊 REPORT.TB <span class="opt">TB</span></div>`;
+      }
+    }
+
+    // OTHER SERVICES (for all logged in users)
+    html += sectionHeader('Other Services');
+    if (sectionState['Other Services']) {
+      html += `<div class="nav-item" data-page="otherServices" onclick="showPage('otherServices')">🧰 OTHER.SERVICES <span class="opt">OTHER</span></div>
+        <div class="nav-item" data-page="myPassword" onclick="showPage('myPassword')">🔑 MY.PASSWORD <span class="opt">PWD</span></div>`;
+    }
+
     if (isSuper) {
-      html += `<div class="nav-section">System / Setting</div>
-        <div class="nav-item" data-page="schemes" onclick="showPage('schemes')">⚙️ SCHEME + BASE RATE <span class="opt">SCHEME</span></div>
-        <div class="nav-item" data-page="postInterest" onclick="showPage('postInterest')">📈 POST INTEREST + TDS <span class="opt">POST.INT</span></div>
-        <div class="nav-item" data-page="users" onclick="showPage('users')">👤 USER.EDIT <span class="opt">USER</span></div>
-        <div class="nav-item" data-page="branches" onclick="showPage('branches')">🏢 BRANCH.EDIT <span class="opt">BRANCH</span></div>
-        <div class="nav-item" data-page="superAdmin" onclick="showPage('superAdmin')">🔐 SUPER.ADMIN <span class="opt">SAOP</span></div>`;
+      html += sectionHeader('System / Setting');
+      if (sectionState['System / Setting']) {
+        html += `<div class="nav-item" data-page="schemes" onclick="showPage('schemes')">⚙️ SCHEME <span class="opt">SCHEME</span></div>
+          <div class="nav-item" data-page="baseRate" onclick="showPage('baseRate')">📊 BASE.RATE <span class="opt">BASE</span></div>
+          <div class="nav-item" data-page="postInterest" onclick="showPage('postInterest')">📈 POST.INTEREST <span class="opt">INT</span></div>
+          <div class="nav-item" data-page="users" onclick="showPage('users')">👤 USER.EDIT <span class="opt">USER</span></div>
+          <div class="nav-item" data-page="branches" onclick="showPage('branches')">🏢 BRANCH.EDIT <span class="opt">BRANCH</span></div>
+          <div class="nav-item" data-page="superAdmin" onclick="showPage('superAdmin')">🔐 SUPER.ADMIN <span class="opt">SAOP</span></div>`;
+      }
     }
     navRail.innerHTML = html;
   }
@@ -258,7 +285,10 @@
     else if (cmd === 'TELLER.WITHDRAW') { showPage('withdraw'); }
     else if (cmd === 'CUSTOMER') { showPage('customers'); }
     else if (cmd === 'LOAN') { showPage('loanAccounts'); }
+    else if (cmd === 'FD') { showPage('fdOpen'); }
+    else if (cmd === 'BAL.CERT') { showPage('balCert'); }
     else if (cmd === 'SCHEME') { showPage('schemes'); }
+    else if (cmd === 'BASE.RATE') { showPage('baseRate'); }
     else if (cmd === 'POST.INT' || cmd === 'INTEREST') { showPage('postInterest'); }
     else if (cmd === 'APPROVAL' || cmd === 'INAU') { showPage('approvals'); }
     else if (cmd === 'DAY.CLOSE' || cmd === 'COB' || cmd === 'DAY.OPEN') { toggleDay(); }
@@ -286,14 +316,18 @@
       transfer: renderTransferPage,
       loanAccounts: renderLoanAccounts,
       openLoan: renderOpenLoan,
-      loanRepay: renderLoanRepay,
+      fdOpen: renderFDOpen,
+      balCert: renderBalanceCertificate,
       schemes: renderSchemesPage,
+      baseRate: renderBaseRatePage,
       postInterest: renderPostInterestPage,
       approvals: renderApprovalsPage,
       trialBalance: renderTrialBalancePage,
       users: renderUsersPage,
       branches: renderBranchesPage,
-      superAdmin: renderSuperAdminPage
+      superAdmin: renderSuperAdminPage,
+      otherServices: renderOtherServices,
+      myPassword: renderMyPassword
     };
     if (map[page]) map[page]();
     else contentArea.innerHTML = `<div class="t24-card">Page not available for your role.</div>`;
@@ -323,6 +357,7 @@
     }
     html += `</div>`;
     if (p.description) html += `<div class="posting-desc"><b>Description:</b> ${p.description}</div>`;
+    if (p.remarks) html += `<div class="posting-desc"><b>Remarks:</b> ${p.remarks}</div>`;
     return html + `</div>`;
   }
 
@@ -336,12 +371,12 @@
         <div class="t24-tiles">
           <div class="t24-tile success"><div class="label">Customer Deposits</div><div class="value">NPR ${d.total_deposits.toLocaleString()}</div></div>
           <div class="t24-tile warning"><div class="label">Loans</div><div class="value">NPR ${d.total_loans.toLocaleString()}</div></div>
+          <div class="t24-tile"><div class="label">Fixed Deposits</div><div class="value">NPR ${d.total_fd.toLocaleString()}</div></div>
           <div class="t24-tile danger"><div class="label">Cash in Vault (DR)</div><div class="value">NPR ${d.vault_debit_balance.toLocaleString()}</div></div>
           <div class="t24-tile"><div class="label">TDS Payable</div><div class="value">NPR ${d.total_tds.toLocaleString()}</div></div>
           <div class="t24-tile"><div class="label">Base Rate (Loans)</div><div class="value">${d.current_base_rate}%</div></div>
           <div class="t24-tile"><div class="label">Customers</div><div class="value">${d.total_customers}</div></div>
           <div class="t24-tile"><div class="label">Pending INAU</div><div class="value">${d.pending_approvals}</div></div>
-          <div class="t24-tile"><div class="label">Day Status</div><div class="value">${d.day_status}</div></div>
         </div>
         <div class="t24-card"><h3>Quick Actions</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -350,8 +385,9 @@
             <button class="t24-btn primary" onclick="showPage('deposit')">💰 TELLER.DEPOSIT</button>
             <button class="t24-btn primary" onclick="showPage('withdraw')">💸 TELLER.WITHDRAW</button>
             <button class="t24-btn primary" onclick="showPage('transfer')">🔁 FUND.TRANSFER</button>
-            <button class="t24-btn" onclick="showPage('openLoan')">🏠 LOAN.OPEN</button>
-            <button class="t24-btn" onclick="showPage('loanRepay')">💳 LOAN.REPAY</button>
+            <button class="t24-btn" onclick="showPage('fdOpen')">🏛️ FD.OPEN</button>
+            <button class="t24-btn" onclick="showPage('balCert')">📄 BAL.CERT</button>
+            <button class="t24-btn" onclick="showPage('otherServices')">🧰 OTHER SERVICES</button>
           </div>
         </div>`;
     } catch(e){ document.getElementById('rc').textContent = e.message; }
@@ -376,7 +412,7 @@
           <label>SOL ID</label><input id="cSol" value="1001" maxlength="4">
         </div>
         <div style="margin-top:10px;"><button class="t24-btn primary" onclick="submitCustomer()">💾 CREATE CUSTOMER ID</button></div>
-        <div style="font-size:11px;color:#5c3a00;margin-top:6px;">ℹ️ Customer ID is numeric 6 digits (000001, 000002 …). All accounts of this customer share this ID.</div>
+        <div style="font-size:11px;color:#5c3a00;margin-top:6px;">ℹ️ Customer ID starts with '1' and is 6 digits (100001, 100002 …). All accounts of this customer share this ID.</div>
       </div>
       <div class="t24-card"><h3>Existing Customers</h3><div id="custList">Loading...</div></div>`;
     try {
@@ -404,7 +440,7 @@
     } catch(e){ setStatus(e.message, true); }
   }
 
-  // ========== ACCOUNT LIST (Operation) ==========
+  // ========== ACCOUNT LIST ==========
   async function renderCustomerAccounts() {
     contentArea.innerHTML = `<div class="t24-page-header"><h2>AC.LIST — Customer Accounts (sorted by Customer ID)</h2>
       <div><button class="t24-btn primary" onclick="showPage('openAccount')">➕ AC.OPEN</button>
@@ -437,7 +473,7 @@
     renderCustomerRows(allAccountsCache.filter(a => a.category === 'CUSTOMER' && (a.account_id.includes(q) || a.holder_name.includes(q) || (a.customer_id||'').includes(q))));
   }
 
-  // ========== LOAN ACCOUNTS / OPEN / REPAY ==========
+  // ========== LOAN ACCOUNTS ==========
   async function renderLoanAccounts() {
     contentArea.innerHTML = `<div class="t24-page-header"><h2>LOAN.ACCOUNTS — Loan Portfolio</h2>
       <div><button class="t24-btn primary" onclick="showPage('openLoan')">➕ LOAN.OPEN</button>
@@ -469,7 +505,7 @@
         <select id="lnCust"><option value="">-- SELECT CUSTOMER --</option>
           ${custs.map(c => `<option value="${c.customer_id}">${c.customer_id} — ${c.name}</option>`).join('')}
         </select>
-        <label>SOL ID</label><input id="lnSol" value="1001" maxlength="4">
+        <label>SOL ID (4 digits)</label><input id="lnSol" value="1001" maxlength="4">
         <label>Loan Scheme *</label>
         <select id="lnSchm">
           ${schs.map(s => `<option value="${s.scheme_code}">${s.scheme_code} — ${s.scheme_name} (Base + ${s.premium}%)</option>`).join('')}
@@ -496,25 +532,92 @@
     } catch(e){ setStatus(e.message, true); }
   }
 
-  async function renderLoanRepay() {
-    contentArea.innerHTML = `<div class="t24-page-header"><h2>LOAN.REPAY — Loan Repayment</h2></div>
+  // ========== FIXED DEPOSIT OPEN ==========
+  async function renderFDOpen() {
+    const custs = (await api('/api/customers')).customers;
+    contentArea.innerHTML = `<div class="t24-page-header"><h2>FD.OPEN — Fixed Deposit Account</h2></div>
       <div class="t24-card"><div class="t24-form-grid">
-        <label>Loan Account ID</label><input id="lrAcc" placeholder="Loan account number">
-        <label>Amount (NPR)</label><input id="lrAmount" type="number" value="10000">
-        <label>Particulars</label><input id="lrPart" value="LOAN REPAYMENT" style="grid-column:span 3;">
-      </div><div style="margin-top:10px;"><button class="t24-btn primary" onclick="submitLoanRepay()">💾 Post Repayment</button></div></div>
-      <div id="loanRepayResult"></div>`;
+        <label>Customer ID *</label>
+        <select id="fdCust"><option value="">-- SELECT CUSTOMER --</option>
+          ${custs.map(c => `<option value="${c.customer_id}">${c.customer_id} — ${c.name}</option>`).join('')}
+        </select>
+        <label>SOL ID</label><input id="fdSol" value="1001" maxlength="4">
+        <label>Principal (NPR)</label><input id="fdPrincipal" type="number" value="100000">
+        <label>Tenure (Months)</label><input id="fdTenure" type="number" value="12">
+        <label>Interest Rate (%)</label><input id="fdRate" type="number" step="0.01" value="10.5">
+      </div>
+      <div style="margin-top:10px;"><button class="t24-btn primary" onclick="submitFDOpen()">💾 Open Fixed Deposit</button></div></div>`;
   }
 
-  async function submitLoanRepay() {
+  async function submitFDOpen() {
+    const customer_id = document.getElementById('fdCust').value;
+    if (!customer_id) { setStatus('Select a customer first.', true); return; }
     try {
-      const acc = document.getElementById('lrAcc').value.trim().toUpperCase();
-      if (!acc) throw new Error('Loan account required');
-      const amount = parseFloat(document.getElementById('lrAmount').value);
-      const d = await api('/api/deposit', { method:'POST', body: JSON.stringify({ account_id: acc, amount, particulars: document.getElementById('lrPart').value.toUpperCase() }) });
-      // For loan repayment we want DR loan (balance decreases). If deposit endpoint was used, we need withdraw or direct. Use transfer from customer's savings? Simpler: call custom loan repay not implemented → use withdrawal semantics.
+      const d = await api('/api/fd/open', { method:'POST', body: JSON.stringify({
+        customer_id, sol_id: document.getElementById('fdSol').value.trim(),
+        principal: parseFloat(document.getElementById('fdPrincipal').value),
+        tenure_months: parseInt(document.getElementById('fdTenure').value),
+        interest_rate: parseFloat(document.getElementById('fdRate').value)
+      })});
       setStatus(d.message);
     } catch(e){ setStatus(e.message, true); }
+  }
+
+  // ========== BALANCE CERTIFICATE ==========
+  function renderBalanceCertificate() {
+    contentArea.innerHTML = `<div class="t24-page-header"><h2>BAL.CERT — Balance Certificate</h2></div>
+      <div class="t24-card"><div class="t24-form-grid">
+        <label>Account ID / Name</label>
+        <div style="display:flex;gap:6px;"><input id="bcAcc" placeholder="ID or Name"><button class="t24-btn" onclick="searchAccount('bcAcc')">🔍</button></div>
+        <label>Currency</label>
+        <select id="bcCurr"><option value="NPR">NPR (Nepalese Rupee)</option><option value="USD">USD (US Dollar)</option><option value="EUR">EUR (Euro)</option><option value="GBP">GBP (British Pound)</option><option value="INR">INR (Indian Rupee)</option><option value="AUD">AUD (Australian Dollar)</option><option value="CAD">CAD (Canadian Dollar)</option><option value="JPY">JPY (Japanese Yen)</option><option value="CNY">CNY (Chinese Yuan)</option></select>
+        <label>Exchange Rate (leave 0 for auto)</label><input id="bcRate" type="number" step="0.0001" value="0">
+      </div>
+      <div style="margin-top:10px;"><button class="t24-btn primary" onclick="generateBalanceCertificate()">📄 GENERATE CERTIFICATE</button></div></div>
+      <div id="bcResult"></div>`;
+  }
+
+  async function generateBalanceCertificate() {
+    try {
+      const account_id = document.getElementById('bcAcc').value.trim().toUpperCase();
+      if (!account_id) throw new Error('Account ID required');
+      const d = await api('/api/balance-certificate', { method:'POST', body: JSON.stringify({
+        account_id, currency: document.getElementById('bcCurr').value, exchange_rate: parseFloat(document.getElementById('bcRate').value) || 0
+      })});
+      const c = d.customer || {};
+      document.getElementById('bcResult').innerHTML = `<div class="posting-panel"><h3>✅ BALANCE CERTIFICATE GENERATED — ${d.certificate_no}</h3>
+        <p><b>Issued On:</b> ${d.issued_on}<br>
+        <b>Account:</b> ${d.account.account_id} — ${d.account.holder_name}<br>
+        <b>Customer ID:</b> ${d.account.customer_id}<br>
+        <b>Address:</b> ${d.account.address||'-'}<br>
+        <b>NPR Balance:</b> NPR ${d.balance_npr.toLocaleString(undefined,{minimumFractionDigits:2})}<br>
+        <b>Foreign Currency:</b> ${d.currency} ${d.balance_foreign.toLocaleString(undefined,{minimumFractionDigits:2})}<br>
+        <b>Exchange Rate:</b> ${d.rate_note}</p>
+        <button class="t24-btn primary" onclick="printBalanceCertificate(${JSON.stringify(d)})">🖨️ Print Certificate</button></div>`;
+    } catch(e){ setStatus(e.message, true); }
+  }
+
+  function printBalanceCertificate(d) {
+    const win = window.open('', '_blank');
+    win.document.write(`<html><head><title>Balance Certificate</title>
+      <style>body{font-family:Arial;padding:30px;max-width:600px;margin:auto;border:2px solid #333;}h2{color:#8B0000}table{width:100%;border-collapse:collapse;margin-top:16px}td{padding:6px;border-bottom:1px solid #ccc}.sig{margin-top:40px;border-top:1px solid #333;width:200px;padding-top:6px;text-align:center}</style>
+      </head><body>
+      <h2>BALANCE CERTIFICATE — nEPCBSnp</h2>
+      <p><b>Certificate No:</b> ${d.certificate_no}<br><b>Issued On:</b> ${d.issued_on}</p>
+      <p>This is to certify that the following account maintained with nEPCBSnp has the balance indicated below:</p>
+      <table>
+        <tr><td><b>Account No</b></td><td>${d.account.account_id}</td></tr>
+        <tr><td><b>Account Holder</b></td><td>${d.account.holder_name}</td></tr>
+        <tr><td><b>Customer ID</b></td><td>${d.account.customer_id}</td></tr>
+        <tr><td><b>Address</b></td><td>${d.account.address||'-'}</td></tr>
+        <tr><td><b>Balance (NPR)</b></td><td>NPR ${d.balance_npr.toFixed(2)}</td></tr>
+        <tr><td><b>Currency</b></td><td>${d.currency}</td></tr>
+        <tr><td><b>Exchange Rate</b></td><td>${d.rate_note}</td></tr>
+        <tr><td><b>Balance (${d.currency})</b></td><td>${d.currency} ${d.balance_foreign.toFixed(2)}</td></tr>
+      </table>
+      <div class="sig">Authorized Signatory</div>
+      <script>window.onload=()=>window.print()<\/script></body></html>`);
+    win.document.close();
   }
 
   // ========== BACK OFFICE ==========
@@ -559,8 +662,8 @@
         </div>
       </div>
       <div class="t24-card"><table class="t24-table">
-        <thead><tr><th>Doc No.</th><th>Date (AD)</th><th>Description</th><th>DR/CR</th><th class="num">Amount</th><th class="num">Running Balance</th></tr></thead>
-        <tbody>${ledger.entries.map(e=>`<tr><td>${e.tran_id}</td><td>${e.tran_date}</td><td>${e.particulars}</td><td>${e.dr_cr}</td><td class="num">${e.amount.toLocaleString(undefined,{minimumFractionDigits:2})}</td><td class="num">${e.running_bal.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>`).join('')}</tbody>
+        <thead><tr><th>Doc No.</th><th>Date (AD)</th><th>Description</th><th>Remarks</th><th>DR/CR</th><th class="num">Amount</th><th class="num">Running Balance</th></tr></thead>
+        <tbody>${ledger.entries.map(e=>`<tr><td>${e.tran_id}</td><td>${e.tran_date}</td><td>${e.particulars}</td><td>${e.remarks||'-'}</td><td>${e.dr_cr}</td><td class="num">${e.amount.toLocaleString(undefined,{minimumFractionDigits:2})}</td><td class="num">${e.running_bal.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>`).join('')}</tbody>
       </table></div>`;
   }
 
@@ -573,40 +676,31 @@
       </head><body>
       <h2>ACCOUNT STATEMENT — nEPCBSnp</h2>
       <p><b>Account Name:</b> ${a.holder_name}<br><b>Address:</b> ${a.address||'-'}<br><b>Interest Rate:</b> ${a.effective_rate}%<br><b>Account No.:</b> ${a.account_id}<br><b>Customer ID:</b> ${a.customer_id||'-'}</p>
-      <table><thead><tr><th>Date</th><th>Doc No.</th><th>Description</th><th>DR/CR</th><th class="num">Amount</th><th class="num">Running Balance</th></tr></thead>
-      <tbody>${d.entries.map(e=>`<tr><td>${e.tran_date}</td><td>${e.tran_id}</td><td>${e.particulars}</td><td>${e.dr_cr}</td><td class="num">${e.amount.toFixed(2)}</td><td class="num">${e.running_bal.toFixed(2)}</td></tr>`).join('')}</tbody></table>
+      <table><thead><tr><th>Date</th><th>Doc No.</th><th>Description</th><th>Remarks</th><th>DR/CR</th><th class="num">Amount</th><th class="num">Running Balance</th></tr></thead>
+      <tbody>${d.entries.map(e=>`<tr><td>${e.tran_date}</td><td>${e.tran_id}</td><td>${e.particulars}</td><td>${e.remarks||'-'}</td><td>${e.dr_cr}</td><td class="num">${e.amount.toFixed(2)}</td><td class="num">${e.running_bal.toFixed(2)}</td></tr>`).join('')}</tbody></table>
       <script>window.onload=()=>window.print()<\/script></body></html>`);
     win.document.close();
   }
 
-  // ========== SCHEMES + BASE RATE ==========
+  // ========== SCHEMES (with conditional fields by category) ==========
   async function renderSchemesPage() {
     const d = await api('/api/schemes');
     allSchemesCache = d.schemes;
     contentArea.innerHTML = `
-      <div class="t24-page-header"><h2>SCHEME + BASE RATE — Interest Management</h2></div>
-      <div class="t24-card">
-        <h3>Current Base Rate (AD ${d.month_key}) for LOANS: <span style="color:#107C10;">${d.current_base_rate}%</span></h3>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <input id="newBaseRate" type="number" step="0.01" value="${d.current_base_rate}" style="height:28px;width:100px;border:1px solid #888;padding:0 8px;">
-          <input id="baseMonth" value="${d.month_key}" style="height:28px;width:100px;border:1px solid #888;padding:0 8px;" placeholder="MM-YYYY">
-          <button class="t24-btn primary" onclick="submitBaseRate()">💾 SET BASE RATE FOR MONTH</button>
-        </div>
-        <div style="font-size:11px;color:#5c3a00;margin-top:6px;">ℹ️ Base Rate applies to LOAN schemes only (Loan Rate = Base + Premium). Savings use fixed scheme rate.</div>
-      </div>
+      <div class="t24-page-header"><h2>SCHEME — Interest Schemes</h2></div>
       <div class="t24-card"><h3>Create New Scheme</h3>
         <div class="t24-form-grid">
           <label>Scheme Code (4)</label><input id="schCode" maxlength="4" placeholder="5021">
           <label>Scheme Name</label><input id="schName" placeholder="SAVING PREMIUM">
-          <label>Scheme Category</label><select id="schCat"><option value="SAVINGS">SAVINGS (Fixed Rate)</option><option value="CURRENT">CURRENT (Fixed Rate)</option><option value="LOAN">LOAN (Base + Premium)</option></select>
-          <label>Fixed Rate (%) — Savings</label><input id="schFixed" type="number" step="0.01" value="7.00">
-          <label>Premium (%) — Loans</label><input id="schPremium" type="number" step="0.01" value="2.00">
+          <label>Scheme Category</label><select id="schCat" onchange="schemeCategoryChanged()"><option value="SAVINGS">SAVINGS (Fixed Rate)</option><option value="CURRENT">CURRENT (Fixed Rate)</option><option value="LOAN">LOAN (Base + Premium)</option></select>
+          <label id="schFixedLabel">Fixed Rate (%) — Savings</label><input id="schFixed" type="number" step="0.01" value="7.00">
+          <label id="schPremiumLabel" style="display:none;">Premium (%) — Loans</label><input id="schPremium" type="number" step="0.01" value="2.00" style="display:none;">
           <label>TDS Rate (%)</label><input id="schTds" type="number" step="0.01" value="5">
         </div>
         <div style="margin-top:10px;"><button class="t24-btn primary" onclick="submitScheme()">💾 CREATE SCHEME</button></div>
       </div>
-      <div class="t24-card"><h3>Existing Schemes (editable by OPUSER)</h3>
-        <table class="t24-table"><thead><tr><th>Code</th><th>Name</th><th>Category</th><th>Fixed % (Savings)</th><th>Premium % (Loan)</th><th>TDS %</th><th>Save</th></tr></thead>
+      <div class="t24-card"><h3>Existing Schemes (OPUSER editable)</h3>
+        <table class="t24-table"><thead><tr><th>Code</th><th>Name</th><th>Category</th><th>Fixed %</th><th>Premium %</th><th>TDS %</th><th>Save</th></tr></thead>
         <tbody>${d.schemes.map(s=>`<tr data-sch="${s.scheme_code}">
           <td><b>${s.scheme_code}</b></td>
           <td><input class="s-name" value="${s.scheme_name}" style="width:160px;"></td>
@@ -618,28 +712,33 @@
         </tr>`).join('')}</tbody></table>
       </div>`;
   }
-
-  async function submitBaseRate() {
-    try {
-      const d = await api('/api/base-rate', { method:'POST', body: JSON.stringify({ base_rate: parseFloat(document.getElementById('newBaseRate').value), month_key: document.getElementById('baseMonth').value.trim() })});
-      setStatus(d.message); renderSchemesPage();
-    } catch(e){ setStatus(e.message, true); }
+  function schemeCategoryChanged() {
+    const cat = document.getElementById('schCat').value;
+    const fixedLabel = document.getElementById('schFixedLabel');
+    const fixedInput = document.getElementById('schFixed');
+    const premiumLabel = document.getElementById('schPremiumLabel');
+    const premiumInput = document.getElementById('schPremium');
+    if (cat === 'LOAN') {
+      fixedLabel.style.display = 'none'; fixedInput.style.display = 'none';
+      premiumLabel.style.display = 'block'; premiumInput.style.display = 'block';
+    } else {
+      fixedLabel.style.display = 'block'; fixedInput.style.display = 'block';
+      premiumLabel.style.display = 'none'; premiumInput.style.display = 'none';
+    }
   }
-
   async function submitScheme() {
     try {
       const d = await api('/api/schemes', { method:'POST', body: JSON.stringify({
         scheme_code: document.getElementById('schCode').value.trim().toUpperCase(),
         scheme_name: document.getElementById('schName').value.trim().toUpperCase(),
         scheme_category: document.getElementById('schCat').value,
-        fixed_rate: parseFloat(document.getElementById('schFixed').value),
-        premium: parseFloat(document.getElementById('schPremium').value),
-        tds_rate: parseFloat(document.getElementById('schTds').value)
+        fixed_rate: parseFloat(document.getElementById('schFixed').value) || 0,
+        premium: parseFloat(document.getElementById('schPremium').value) || 0,
+        tds_rate: parseFloat(document.getElementById('schTds').value) || 5
       })});
       setStatus(d.message); renderSchemesPage();
     } catch(e){ setStatus(e.message, true); }
   }
-
   async function saveSchemeRow(code) {
     const tr = document.querySelector(`tr[data-sch="${code}"]`);
     try {
@@ -652,7 +751,33 @@
     } catch(e){ setStatus(e.message, true); }
   }
 
-  // ========== POST INTEREST (works even if DAY CLOSED) ==========
+  // ========== BASE RATE (separate menu) ==========
+  async function renderBaseRatePage() {
+    const d = await api('/api/base-rate');
+    contentArea.innerHTML = `
+      <div class="t24-page-header"><h2>BASE.RATE — Monthly Base Rate for Loans</h2></div>
+      <div class="t24-card">
+        <h3>Current Base Rate (${d.month_key}): <span style="color:#107C10;">${d.current_base_rate}%</span></h3>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <input id="newBaseRate" type="number" step="0.01" value="${d.current_base_rate}" style="height:28px;width:100px;border:1px solid #888;padding:0 8px;">
+          <input id="baseMonth" value="${d.month_key}" style="height:28px;width:100px;border:1px solid #888;padding:0 8px;" placeholder="MM-YYYY">
+          <button class="t24-btn primary" onclick="submitBaseRate()">💾 SET BASE RATE FOR MONTH</button>
+        </div>
+        <div style="font-size:11px;color:#5c3a00;margin-top:6px;">ℹ️ Base Rate applies to LOAN schemes only (Loan Rate = Base + Premium). Savings use fixed scheme rate.</div>
+      </div>
+      <div class="t24-card"><h3>Base Rate History</h3>
+        <table class="t24-table"><thead><tr><th>Month (MM-YYYY)</th><th class="num">Base Rate</th><th>Changed By</th><th>Changed At</th></tr></thead>
+        <tbody>${d.history.map(h=>`<tr><td>${h.month_key}</td><td class="num">${h.base_rate}%</td><td>${h.changed_by||'-'}</td><td>${h.changed_at||'-'}</td></tr>`).join('')}</tbody></table>
+      </div>`;
+  }
+  async function submitBaseRate() {
+    try {
+      const d = await api('/api/base-rate', { method:'POST', body: JSON.stringify({ base_rate: parseFloat(document.getElementById('newBaseRate').value), month_key: document.getElementById('baseMonth').value.trim() })});
+      setStatus(d.message); renderBaseRatePage();
+    } catch(e){ setStatus(e.message, true); }
+  }
+
+  // ========== POST INTEREST ==========
   function renderPostInterestPage() {
     contentArea.innerHTML = `<div class="t24-page-header"><h2>POST QUARTERLY INTEREST + TDS</h2></div>
       <div class="t24-card"><div class="t24-form-grid">
@@ -660,10 +785,9 @@
         <select id="qiMonth"><option value="03">March (03)</option><option value="06">June (06)</option><option value="09">September (09)</option><option value="12">December (12)</option></select>
       </div>
       <div style="margin-top:10px;"><button class="t24-btn primary" onclick="submitPostInterest()">💾 POST INTEREST + TDS</button></div>
-      <div style="font-size:11px;color:#5c3a00;margin-top:6px;">ℹ️ Can be posted even when DAY is CLOSED. Only OPUSER/ADMIN/CHECKER allowed. TDS: 5% SAVINGS, 15% CURRENT.</div></div>
+      <div style="font-size:11px;color:#5c3a00;margin-top:6px;">ℹ️ Can be posted even when DAY is CLOSED. Only OPUSER/ADMIN/CHECKER allowed.</div></div>
       <div id="qiResult"></div>`;
   }
-
   async function submitPostInterest() {
     if (!confirm('Post quarterly interest and TDS to all active customer accounts?')) return;
     try {
@@ -676,66 +800,115 @@
     } catch(e){ setStatus(e.message, true); }
   }
 
-  // ========== LEDGER ==========
+  // ========== LEDGER with DATE RANGE ==========
   function renderLedgerPage() {
-    contentArea.innerHTML = `<div class="t24-page-header"><h2>AC.LEDGER — Account Statement</h2></div>
-      <div class="t24-card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <input id="acliAcc" placeholder="Enter Account ID or Customer Name (e.g. RAJU)" style="height:30px;width:320px;border:1px solid #888;padding:0 10px;">
-        <button class="t24-btn primary" onclick="fetchLedgerPage()">🔍 Search & Fetch</button>
-        <button class="t24-btn" onclick="printStatement(document.getElementById('acliAcc').value.trim().toUpperCase())">🖨️ Print Statement</button>
-      </div><div id="acliSearchList" style="margin-top:8px;"></div></div>
+    contentArea.innerHTML = `<div class="t24-page-header"><h2>AC.LEDGER — Account Statement with Date Range</h2></div>
+      <div class="t24-card">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+          <input id="acliAcc" placeholder="Enter Account ID or Customer Name (e.g. RAJU)" style="height:30px;width:300px;border:1px solid #888;padding:0 10px;">
+          <button class="t24-btn primary" onclick="fetchLedgerPage()">🔍 Search & Fetch</button>
+          <button class="t24-btn" onclick="printStatement(document.getElementById('acliAcc').value.trim().toUpperCase())">🖨️ Print Statement</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <label style="font-weight:700;color:#5c3a00;">From Date:</label>
+          <input id="acliFromDate" type="date" style="height:28px;border:1px solid #888;padding:0 8px;">
+          <label style="font-weight:700;color:#5c3a00;">To Date:</label>
+          <input id="acliToDate" type="date" style="height:28px;border:1px solid #888;padding:0 8px;">
+          <button class="t24-btn" onclick="fetchLedgerPage()">🔄 Filter</button>
+          <span style="font-size:11px;color:#5c3a00;">ℹ️ Pick date range or type manually (DD-MM-YYYY).</span>
+        </div>
+        <div id="acliSearchList" style="margin-top:8px;"></div>
+      </div>
       <div class="t24-card" id="ledgerInfoBox" style="display:none;"></div>
-      <div class="t24-card"><table class="t24-table"><thead><tr><th>Doc No.</th><th>Date</th><th>Description</th><th>DR/CR</th><th class="num">Amount</th><th class="num">Running Balance</th></tr></thead>
+      <div class="t24-card"><table class="t24-table"><thead><tr><th>Doc No.</th><th>Date</th><th>Description</th><th>Remarks</th><th>DR/CR</th><th class="num">Amount</th><th class="num">Running Balance</th></tr></thead>
       <tbody id="ledgerPageTbody"></tbody></table></div>`;
   }
 
   async function fetchLedgerPage() {
     const q = document.getElementById('acliAcc').value.trim();
     if (!q) { setStatus('Enter Account ID or Name', true); return; }
-    const s = await api('/api/search-accounts?q=' + encodeURIComponent(q));
-    if (!s.accounts.length) { setStatus('No matching accounts found', true); return; }
-    if (s.accounts.length > 1 && !/^\d{10,}$/.test(q)) {
-      document.getElementById('acliSearchList').innerHTML = s.accounts.map(a => `<div style="padding:4px 8px;border-bottom:1px solid #eee;cursor:pointer;" onclick="document.getElementById('acliAcc').value='${a.account_id}';fetchLedgerPage()"><b>${a.account_id}</b> — ${a.holder_name} — Balance NPR ${a.balance.toFixed(2)}</div>`).join('');
-      return;
+    let accId = q;
+    if (!/^\d{10,}$/.test(q)) {
+      const s = await api('/api/search-accounts?q=' + encodeURIComponent(q));
+      if (!s.accounts.length) { setStatus('No matching accounts found', true); return; }
+      if (s.accounts.length > 1) {
+        document.getElementById('acliSearchList').innerHTML = s.accounts.map(a => `<div style="padding:4px 8px;border-bottom:1px solid #eee;cursor:pointer;" onclick="document.getElementById('acliAcc').value='${a.account_id}';fetchLedgerPage()"><b>${a.account_id}</b> — ${a.holder_name} — Customer ${a.customer_id} — Balance NPR ${a.balance.toFixed(2)}</div>`).join('');
+        return;
+      }
+      accId = s.accounts[0].account_id;
+      document.getElementById('acliAcc').value = accId;
     }
     document.getElementById('acliSearchList').innerHTML = '';
-    const accId = s.accounts[0].account_id;
-    document.getElementById('acliAcc').value = accId;
-    const d = await api('/api/acli/' + encodeURIComponent(accId));
+    const fromEl = document.getElementById('acliFromDate').value;
+    const toEl = document.getElementById('acliToDate').value;
+    const fromStr = fromEl ? fromEl.split('-').reverse().join('-') : '';
+    const toStr = toEl ? toEl.split('-').reverse().join('-') : '';
+    let entries = [];
+    let accData = null;
+    if (fromStr || toStr) {
+      const d = await api('/api/statement-range', { method:'POST', body: JSON.stringify({ account_id: accId, from_date: fromStr, to_date: toStr }) });
+      accData = d.account; entries = d.entries;
+      setStatus(`Statement for ${accId} — ${entries.length} entries in range ${fromStr||'any'} to ${toStr||'any'}`);
+    } else {
+      const d = await api('/api/acli/' + encodeURIComponent(accId));
+      accData = d.account; entries = d.entries;
+      setStatus(`Ledger loaded for ${accId}`);
+    }
     document.getElementById('ledgerInfoBox').style.display = 'block';
-    document.getElementById('ledgerInfoBox').innerHTML = `<b>${d.account.account_id}</b> — ${d.account.holder_name} — Customer ID: ${d.account.customer_id||'-'} — Effective Interest: ${d.account.interest_rate}% — Balance: NPR ${d.account.balance.toFixed(2)}`;
-    document.getElementById('ledgerPageTbody').innerHTML = d.entries.map(e => `<tr><td>${e.tran_id}</td><td>${e.tran_date}</td><td>${e.particulars}</td><td>${e.dr_cr}</td><td class="num">${e.amount.toFixed(2)}</td><td class="num">${e.running_bal.toFixed(2)}</td></tr>`).join('');
-    setStatus(`Ledger loaded for ${accId}`);
+    document.getElementById('ledgerInfoBox').innerHTML = `<b>${accData.account_id}</b> — ${accData.holder_name} — Customer ID: ${accData.customer_id||'-'} — Balance: NPR ${accData.balance.toFixed(2)}`;
+    document.getElementById('ledgerPageTbody').innerHTML = entries.map(e => `<tr><td>${e.tran_id}</td><td>${e.tran_date}</td><td>${e.particulars}</td><td>${e.remarks||'-'}</td><td>${e.dr_cr}</td><td class="num">${e.amount.toFixed(2)}</td><td class="num">${e.running_bal.toFixed(2)}</td></tr>`).join('');
   }
 
-  // ========== DEPOSIT / WITHDRAW / TRANSFER ==========
-  async function resolveAccount(inputId) {
-    let q = document.getElementById(inputId).value.trim().toUpperCase();
-    if (!q) return '';
-    if (/^\d{10,}$/.test(q)) return q;
-    const s = await api('/api/search-accounts?q=' + encodeURIComponent(q));
-    if (!s.accounts.length) throw new Error('No matching account for "' + q + '"');
-    if (s.accounts.length === 1) return s.accounts[0].account_id;
-    const list = s.accounts.map((a,i)=>`${i+1}. ${a.account_id} — ${a.holder_name} (NPR ${a.balance.toFixed(2)})`).join('\n');
-    const pick = prompt(`Multiple matches:\n${list}\n\nEnter number:`);
-    if (!pick || isNaN(pick)) throw new Error('Selection cancelled');
-    return s.accounts[parseInt(pick)-1].account_id;
+  // ========== SEARCH ACCOUNT (selectable list) ==========
+  async function searchAccount(inputId) {
+    const q = document.getElementById(inputId).value.trim();
+    if (!q) { setStatus('Enter Account ID or Name', true); return; }
+    try {
+      const s = await api('/api/search-accounts?q=' + encodeURIComponent(q));
+      if (!s.accounts.length) { setStatus('No matching account found', true); return; }
+      if (s.accounts.length === 1) {
+        document.getElementById(inputId).value = s.accounts[0].account_id;
+        setStatus(`Selected ${s.accounts[0].account_id} — ${s.accounts[0].holder_name}`);
+        return;
+      }
+      const listDivId = inputId + '_list';
+      let listDiv = document.getElementById(listDivId);
+      if (!listDiv) {
+        listDiv = document.createElement('div');
+        listDiv.id = listDivId;
+        listDiv.className = 'search-results';
+        document.getElementById(inputId).parentNode.appendChild(listDiv);
+      }
+      listDiv.innerHTML = s.accounts.map(a => `<div onclick="selectAccount('${inputId}', '${a.account_id}')"><b>${a.account_id}</b> — ${a.holder_name} — Customer ${a.customer_id} — NPR ${a.balance.toFixed(2)}</div>`).join('');
+    } catch(e){ setStatus(e.message, true); }
   }
 
+  function selectAccount(inputId, accountId) {
+    document.getElementById(inputId).value = accountId;
+    const listDiv = document.getElementById(inputId + '_list');
+    if (listDiv) listDiv.remove();
+    setStatus(`Selected ${accountId}`);
+  }
+
+  // ========== DEPOSIT / WITHDRAW / TRANSFER (remarks required) ==========
   function renderDepositPage() {
     contentArea.innerHTML = `<div class="t24-page-header"><h2>TELLER.DEPOSIT — Cash Deposit</h2></div>
       <div class="t24-card"><div class="t24-form-grid">
-        <label>Account ID / Name</label><input id="depAcc" placeholder="ID or Name">
+        <label>Account ID / Name</label>
+        <div style="display:flex;gap:6px;"><input id="depAcc" placeholder="ID or Name"><button class="t24-btn" onclick="searchAccount('depAcc')">🔍</button></div>
         <label>Amount (NPR)</label><input id="depAmount" type="number" value="5000.00">
-        <label>Particulars</label><input id="depPart" value="CASH DEPOSIT" style="grid-column:span 3;">
+        <label>Particulars</label><input id="depPart" value="CASH DEPOSIT">
+        <label>Remarks * (Required)</label><input id="depRemarks" placeholder="e.g. Cash deposit by customer">
       </div><div style="margin-top:10px;"><button class="t24-btn primary" onclick="submitDeposit()">💾 Post Deposit</button></div></div>
       <div id="depositResult"></div>`;
   }
   async function submitDeposit() {
     try {
-      const acc = await resolveAccount('depAcc');
+      const acc = document.getElementById('depAcc').value.trim().toUpperCase();
+      const remarks = document.getElementById('depRemarks').value.trim();
       if (!acc) throw new Error('Account required');
-      const d = await api('/api/deposit', { method:'POST', body: JSON.stringify({ account_id:acc, amount:parseFloat(document.getElementById('depAmount').value), particulars:document.getElementById('depPart').value.toUpperCase() }) });
+      if (!remarks) throw new Error('Remarks are required for every transaction');
+      const d = await api('/api/deposit', { method:'POST', body: JSON.stringify({ account_id:acc, amount:parseFloat(document.getElementById('depAmount').value), remarks, particulars:document.getElementById('depPart').value.toUpperCase() }) });
       setStatus(d.message);
       if (d.posting) document.getElementById('depositResult').innerHTML = renderPostingPanel(d.posting);
       await refreshCashChip();
@@ -745,17 +918,21 @@
   function renderWithdrawPage() {
     contentArea.innerHTML = `<div class="t24-page-header"><h2>TELLER.WITHDRAW — Cash Withdrawal</h2></div>
       <div class="t24-card"><div class="t24-form-grid">
-        <label>Account ID / Name</label><input id="wdrAcc" placeholder="ID or Name">
+        <label>Account ID / Name</label>
+        <div style="display:flex;gap:6px;"><input id="wdrAcc" placeholder="ID or Name"><button class="t24-btn" onclick="searchAccount('wdrAcc')">🔍</button></div>
         <label>Amount (NPR)</label><input id="wdrAmount" type="number" value="2000.00">
-        <label>Particulars</label><input id="wdrPart" value="CASH WITHDRAWAL" style="grid-column:span 3;">
+        <label>Particulars</label><input id="wdrPart" value="CASH WITHDRAWAL">
+        <label>Remarks * (Required)</label><input id="wdrRemarks" placeholder="e.g. Cash withdrawal by customer">
       </div><div style="margin-top:10px;"><button class="t24-btn primary" onclick="submitWithdraw()">💾 Post Withdrawal</button></div></div>
       <div id="withdrawResult"></div>`;
   }
   async function submitWithdraw() {
     try {
-      const acc = await resolveAccount('wdrAcc');
+      const acc = document.getElementById('wdrAcc').value.trim().toUpperCase();
+      const remarks = document.getElementById('wdrRemarks').value.trim();
       if (!acc) throw new Error('Account required');
-      const d = await api('/api/withdraw', { method:'POST', body: JSON.stringify({ account_id:acc, amount:parseFloat(document.getElementById('wdrAmount').value), particulars:document.getElementById('wdrPart').value.toUpperCase() }) });
+      if (!remarks) throw new Error('Remarks are required for every transaction');
+      const d = await api('/api/withdraw', { method:'POST', body: JSON.stringify({ account_id:acc, amount:parseFloat(document.getElementById('wdrAmount').value), remarks, particulars:document.getElementById('wdrPart').value.toUpperCase() }) });
       setStatus(d.message);
       if (d.posting) document.getElementById('withdrawResult').innerHTML = renderPostingPanel(d.posting);
       await refreshCashChip();
@@ -765,20 +942,25 @@
   function renderTransferPage() {
     contentArea.innerHTML = `<div class="t24-page-header"><h2>FUND.TRANSFER — Internal Transfer</h2></div>
       <div class="t24-card"><div class="t24-form-grid">
-        <label>FROM (Debit) ID/Name</label><input id="tmDrAcc" placeholder="ID or Name">
-        <label>TO (Credit) ID/Name</label><input id="tmCrAcc" placeholder="ID or Name">
+        <label>FROM (Debit) ID/Name</label>
+        <div style="display:flex;gap:6px;"><input id="tmDrAcc" placeholder="ID or Name"><button class="t24-btn" onclick="searchAccount('tmDrAcc')">🔍</button></div>
+        <label>TO (Credit) ID/Name</label>
+        <div style="display:flex;gap:6px;"><input id="tmCrAcc" placeholder="ID or Name"><button class="t24-btn" onclick="searchAccount('tmCrAcc')">🔍</button></div>
         <label>Amount (NPR)</label><input id="tmAmount" type="number" value="1000.00">
-        <label>Particulars (optional)</label><input id="tmPart" value="FUND TRANSFER">
+        <label>Particulars</label><input id="tmPart" value="FUND TRANSFER">
+        <label>Remarks * (Required)</label><input id="tmRemarks" placeholder="e.g. Rent payment to landlord">
       </div><div style="margin-top:10px;"><button class="t24-btn primary" onclick="submitTransfer()">💾 Post Transfer</button></div>
-      <div style="font-size:11px;color:#5c3a00;margin-top:6px;">ℹ️ Description auto: FT FROM <acct> (<name>) TO <acct> (<name>) — long names shortened.</div></div>
+      <div style="font-size:11px;color:#5c3a00;margin-top:6px;">ℹ️ Description auto: FT FROM <acct> (<Name I.>) TO <acct> (<Name I.>)</div></div>
       <div id="transferResult"></div>`;
   }
   async function submitTransfer() {
     try {
-      const dr = await resolveAccount('tmDrAcc');
-      const cr = await resolveAccount('tmCrAcc');
+      const dr = document.getElementById('tmDrAcc').value.trim().toUpperCase();
+      const cr = document.getElementById('tmCrAcc').value.trim().toUpperCase();
+      const remarks = document.getElementById('tmRemarks').value.trim();
       if (!dr || !cr) throw new Error('Both accounts required');
-      const d = await api('/api/tm', { method:'POST', body: JSON.stringify({ dr_acc:dr, cr_acc:cr, amount:parseFloat(document.getElementById('tmAmount').value), particulars:document.getElementById('tmPart').value.toUpperCase() }) });
+      if (!remarks) throw new Error('Remarks are required for every transaction');
+      const d = await api('/api/tm', { method:'POST', body: JSON.stringify({ dr_acc:dr, cr_acc:cr, amount:parseFloat(document.getElementById('tmAmount').value), remarks, particulars:document.getElementById('tmPart').value.toUpperCase() }) });
       setStatus(d.message);
       if (d.posting) document.getElementById('transferResult').innerHTML = renderPostingPanel(d.posting);
       await refreshCashChip();
@@ -788,7 +970,7 @@
   // ========== OPEN ACCOUNT ==========
   async function renderOpenAccount() {
     const custs = (await api('/api/customers')).customers;
-    const schs = (await api('/api/schemes')).schemes.filter(s => s.scheme_category !== 'LOAN' && s.scheme_category !== 'INTERNAL');
+    const schs = (await api('/api/schemes')).schemes.filter(s => s.scheme_category !== 'LOAN' && s.scheme_category !== 'INTERNAL' && s.scheme_category !== 'FD');
     contentArea.innerHTML = `<div class="t24-page-header"><h2>AC.OPEN — Open Account (Customer required)</h2></div>
       <div class="t24-card"><div class="t24-form-grid">
         <label>Customer ID *</label>
@@ -841,13 +1023,27 @@
       <tbody>${d.accounts.map(a=>`<tr><td>${a.account_id}</td><td>${a.holder_name}</td><td>${a.account_type}</td><td class="num">${a.balance.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`;
   }
 
-  // ========== USERS / BRANCHES / SUPER ADMIN ==========
+  // ========== USERS (Add + Edit + Password) ==========
   async function renderUsersPage() {
     const d = await api('/api/users');
     allUsersCache = d.users;
-    contentArea.innerHTML = `<div class="t24-page-header"><h2>USER.EDIT — Editable (OPUSER only)</h2></div>
-      <div class="t24-card"><table class="t24-table"><thead><tr><th>User ID</th><th>Full Name</th><th>SOL</th><th>Branch</th><th>Role</th><th class="num">Txn Limit</th><th class="num">Approval Limit</th><th>Status</th><th>Save</th></tr></thead>
-      <tbody id="usersTbody"></tbody></table></div>`;
+    contentArea.innerHTML = `<div class="t24-page-header"><h2>USER.EDIT — Users (Add / Edit / Change Password)</h2></div>
+      <div class="t24-card"><h3>Add New User</h3>
+        <div class="t24-form-grid">
+          <label>User ID *</label><input id="nuId" placeholder="TELLER05">
+          <label>Password *</label><input id="nuPass" placeholder="pass123">
+          <label>SOL ID (4 digits)</label><input id="nuSol" value="1001" maxlength="4">
+          <label>Role</label><select id="nuRole"><option>MAKER</option><option>CHECKER</option><option>ADMIN</option><option>OPUSER</option></select>
+          <label>Full Name</label><input id="nuFull" placeholder="FULL NAME">
+          <label>Txn Limit</label><input id="nuLimit" type="number" value="50000">
+          <label>Approval Limit</label><input id="nuALimit" type="number" value="50000">
+        </div>
+        <div style="margin-top:10px;"><button class="t24-btn primary" onclick="addNewUser()">➕ ADD USER</button></div>
+      </div>
+      <div class="t24-card"><h3>Existing Users (editable)</h3>
+        <table class="t24-table"><thead><tr><th>User ID</th><th>Full Name</th><th>SOL</th><th>Branch</th><th>Role</th><th class="num">Txn Limit</th><th class="num">Approval Limit</th><th>Status</th><th>Save</th><th>Change Password</th></tr></thead>
+        <tbody id="usersTbody"></tbody></table>
+      </div>`;
     document.getElementById('usersTbody').innerHTML = d.users.map(u => `
       <tr data-uid="${u.user_id}">
         <td><input class="u-full" value="${u.user_id}" readonly style="width:80px;"></td>
@@ -859,7 +1055,22 @@
         <td><input class="u-alimit" type="number" value="${u.approval_limit}" style="width:80px;"></td>
         <td><select class="u-status"><option ${u.status==='ACTIVE'?'selected':''}>ACTIVE</option><option ${u.status==='LOCKED'?'selected':''}>LOCKED</option></select></td>
         <td><button class="t24-btn primary small" onclick="saveUserRow('${u.user_id}')">Save</button></td>
+        <td><button class="t24-btn small" onclick="promptChangeUserPassword('${u.user_id}')">🔑</button></td>
       </tr>`).join('');
+  }
+  async function addNewUser() {
+    try {
+      const d = await api('/api/users', { method:'POST', body: JSON.stringify({
+        user_id: document.getElementById('nuId').value.trim().toUpperCase(),
+        password: document.getElementById('nuPass').value,
+        sol_id: document.getElementById('nuSol').value.trim(),
+        role: document.getElementById('nuRole').value,
+        full_name: document.getElementById('nuFull').value.trim().toUpperCase(),
+        txn_limit: parseFloat(document.getElementById('nuLimit').value),
+        approval_limit: parseFloat(document.getElementById('nuALimit').value)
+      })});
+      setStatus(d.message); renderUsersPage();
+    } catch(e){ setStatus(e.message, true); }
   }
   async function saveUserRow(uid) {
     const tr = document.querySelector(`tr[data-uid="${uid}"]`);
@@ -873,12 +1084,31 @@
       setStatus(d.message);
     } catch(e){ setStatus(e.message, true); }
   }
+  async function promptChangeUserPassword(uid) {
+    const newPass = prompt(`Enter new password for ${uid}:`);
+    if (!newPass) return;
+    try {
+      const d = await api('/api/change-password', { method:'POST', body: JSON.stringify({ target_user: uid, new_password: newPass }) });
+      setStatus(d.message);
+    } catch(e){ setStatus(e.message, true); }
+  }
 
+  // ========== BRANCHES (Add + Edit) ==========
   async function renderBranchesPage() {
     const d = await api('/api/branches');
-    contentArea.innerHTML = `<div class="t24-page-header"><h2>BRANCH.EDIT — Editable (OPUSER only)</h2></div>
-      <div class="t24-card"><table class="t24-table"><thead><tr><th>SOL ID (4 digits)</th><th>Branch Name</th><th>Address</th><th>Company</th><th>Save</th></tr></thead>
-      <tbody id="brTbody"></tbody></table></div>`;
+    contentArea.innerHTML = `<div class="t24-page-header"><h2>BRANCH.EDIT — Branches / SOL (Add / Edit)</h2></div>
+      <div class="t24-card"><h3>Add New Branch</h3>
+        <div class="t24-form-grid">
+          <label>SOL ID (4 digits) *</label><input id="nbSol" maxlength="4" placeholder="1003">
+          <label>Branch Name *</label><input id="nbName" placeholder="LALITPUR BRANCH">
+          <label>Address</label><input id="nbAddr" placeholder="LALITPUR, NEPAL">
+          <label>Company</label><input id="nbComp" value="NEPAL BANK LTD">
+        </div>
+        <div style="margin-top:10px;"><button class="t24-btn primary" onclick="addNewBranch()">➕ ADD BRANCH</button></div>
+      </div>
+      <div class="t24-card"><h3>Existing Branches (editable)</h3>
+        <table class="t24-table"><thead><tr><th>SOL ID (4 digits)</th><th>Branch Name</th><th>Address</th><th>Company</th><th>Save</th></tr></thead>
+        <tbody id="brTbody"></tbody></table></div>`;
     document.getElementById('brTbody').innerHTML = d.branches.map(b => `
       <tr data-sol="${b.sol_id}">
         <td><input class="b-sol" value="${b.sol_id}" style="width:75px;"></td>
@@ -887,6 +1117,17 @@
         <td><input class="b-comp" value="${b.company||''}" style="width:150px;"></td>
         <td><button class="t24-btn primary small" onclick="saveBranchRow('${b.sol_id}')">Save</button></td>
       </tr>`).join('');
+  }
+  async function addNewBranch() {
+    try {
+      const d = await api('/api/branches', { method:'POST', body: JSON.stringify({
+        sol_id: document.getElementById('nbSol').value.trim(),
+        branch_name: document.getElementById('nbName').value.trim().toUpperCase(),
+        address: document.getElementById('nbAddr').value.trim().toUpperCase(),
+        company: document.getElementById('nbComp').value.trim().toUpperCase()
+      })});
+      setStatus(d.message); renderBranchesPage();
+    } catch(e){ setStatus(e.message, true); }
   }
   async function saveBranchRow(origSol) {
     const tr = document.querySelector(`tr[data-sol="${origSol}"]`);
@@ -900,17 +1141,175 @@
     } catch(e){ setStatus(e.message, true); }
   }
 
+  // ========== SUPER ADMIN ==========
   function renderSuperAdminPage() {
     contentArea.innerHTML = `<div class="t24-page-header"><h2>SUPER.ADMIN — Operations (OPUSER only)</h2></div>
-      <div class="t24-card"><h3>Change Password</h3>
+      <div class="t24-card"><h3>Change Password (Any User)</h3>
         <input id="saUser" value="TELLER01"> <input id="saPass" value="newpass123">
         <button class="t24-btn primary" onclick="changePw()">Change</button></div>
-      <div class="t24-card"><h3>Change Balance</h3>
-        <input id="saAccId" value="10010000010010"> <input id="saNewBal" type="number" value="100000">
+      <div class="t24-card"><h3>Change Balance (OPUSER only)</h3>
+        <input id="saAccId" value="10011000010010"> <input id="saNewBal" type="number" value="100000">
         <button class="t24-btn primary" onclick="changeBal()">Set</button></div>`;
   }
   async function changePw() { const d = await api('/api/change-password', { method:'POST', body: JSON.stringify({ target_user:document.getElementById('saUser').value.toUpperCase(), new_password:document.getElementById('saPass').value })}); setStatus(d.message); }
   async function changeBal() { const d = await api('/api/opening-balance', { method:'POST', body: JSON.stringify({ account_id:document.getElementById('saAccId').value.toUpperCase(), new_balance:parseFloat(document.getElementById('saNewBal').value) })}); setStatus(d.message); }
+
+  // ========== MY PASSWORD (self change for any user) ==========
+  function renderMyPassword() {
+    contentArea.innerHTML = `<div class="t24-page-header"><h2>MY.PASSWORD — Change Your Password</h2></div>
+      <div class="t24-card"><div class="t24-form-grid">
+        <label>Old Password *</label><input id="mpOld" type="password">
+        <label>New Password *</label><input id="mpNew" type="password">
+        <label>Confirm New Password *</label><input id="mpConfirm" type="password">
+      </div>
+      <div style="margin-top:10px;"><button class="t24-btn primary" onclick="submitMyPassword()">🔑 CHANGE MY PASSWORD</button></div></div>`;
+  }
+  async function submitMyPassword() {
+    const oldP = document.getElementById('mpOld').value;
+    const newP = document.getElementById('mpNew').value;
+    const conf = document.getElementById('mpConfirm').value;
+    if (!oldP || !newP) { setStatus('All fields required.', true); return; }
+    if (newP !== conf) { setStatus('New password and confirm do not match.', true); return; }
+    try {
+      const d = await api('/api/change-my-password', { method:'POST', body: JSON.stringify({ old_password: oldP, new_password: newP }) });
+      setStatus(d.message);
+      document.getElementById('mpOld').value = ''; document.getElementById('mpNew').value = ''; document.getElementById('mpConfirm').value = '';
+    } catch(e){ setStatus(e.message, true); }
+  }
+
+  // ========== OTHER SERVICES ==========
+  async function renderOtherServices() {
+    const rates = (await api('/api/exchange-rates')).rates;
+    contentArea.innerHTML = `<div class="t24-page-header"><h2>OTHER SERVICES — Global CBS / Accounting Tools</h2></div>
+      <div class="t24-tiles">
+        <div class="t24-tile"><div class="label">Cheque Book Request</div><div class="value">📑</div></div>
+        <div class="t24-tile"><div class="label">Stop Payment</div><div class="value">🚫</div></div>
+        <div class="t24-tile"><div class="label">Standing Instructions</div><div class="value">🔂</div></div>
+        <div class="t24-tile"><div class="label">Exchange Rates</div><div class="value">💱</div></div>
+        <div class="t24-tile"><div class="label">Audit Log</div><div class="value">📜</div></div>
+        <div class="t24-tile"><div class="label">Daily Report</div><div class="value">📅</div></div>
+        <div class="t24-tile"><div class="label">EMI Calculator</div><div class="value">🧮</div></div>
+        <div class="t24-tile"><div class="label">FD Calculator</div><div class="value">🏛️</div></div>
+      </div>
+      <div class="t24-card"><h3>📑 Cheque Book Request</h3>
+        <div class="t24-form-grid">
+          <label>Account ID / Name</label><div style="display:flex;gap:6px;"><input id="crAcc" placeholder="ID or Name"><button class="t24-btn" onclick="searchAccount('crAcc')">🔍</button></div>
+          <label>Leaves (10/20/50)</label><input id="crLeaves" type="number" value="20">
+          <label>Start Cheque No</label><input id="crStart" placeholder="000001">
+        </div>
+        <div style="margin-top:6px;"><button class="t24-btn primary" onclick="submitChequeRequest()">Submit Request</button></div>
+        <div id="crList" style="margin-top:6px;"></div>
+      </div>
+      <div class="t24-card"><h3>🚫 Stop Payment</h3>
+        <div class="t24-form-grid">
+          <label>Account ID / Name</label><div style="display:flex;gap:6px;"><input id="spAcc" placeholder="ID or Name"><button class="t24-btn" onclick="searchAccount('spAcc')">🔍</button></div>
+          <label>Cheque No *</label><input id="spCheque" placeholder="000123">
+          <label>Reason</label><input id="spReason" value="LOST CHEQUE">
+        </div>
+        <div style="margin-top:6px;"><button class="t24-btn primary" onclick="submitStopPayment()">Register Stop Payment</button></div>
+        <div id="spList" style="margin-top:6px;"></div>
+      </div>
+      <div class="t24-card"><h3>🔂 Standing Instruction</h3>
+        <div class="t24-form-grid">
+          <label>From Account</label><div style="display:flex;gap:6px;"><input id="siFrom" placeholder="ID or Name"><button class="t24-btn" onclick="searchAccount('siFrom')">🔍</button></div>
+          <label>To Account</label><div style="display:flex;gap:6px;"><input id="siTo" placeholder="ID or Name"><button class="t24-btn" onclick="searchAccount('siTo')">🔍</button></div>
+          <label>Amount (NPR)</label><input id="siAmount" type="number" value="1000">
+          <label>Frequency</label><select id="siFreq"><option>DAILY</option><option>WEEKLY</option><option>MONTHLY</option></select>
+          <label>Next Date (DD-MM-YYYY)</label><input id="siNext" value="${new Date().toLocaleDateString('en-GB')}">
+          <label>Remarks</label><input id="siRemarks" value="RECURRING TRANSFER">
+        </div>
+        <div style="margin-top:6px;"><button class="t24-btn primary" onclick="submitSI()">Create Standing Instruction</button></div>
+        <div id="siList" style="margin-top:6px;"></div>
+      </div>
+      <div class="t24-card"><h3>💱 Exchange Rates (Base NPR)</h3>
+        <table class="t24-table"><thead><tr><th>Currency</th><th class="num">Rate (NPR per 1 Unit)</th></tr></thead>
+        <tbody>${Object.entries(rates).map(([k,v])=>`<tr><td>${k}</td><td class="num">${v}</td></tr>`).join('')}</tbody></table>
+      </div>
+      <div class="t24-card"><h3>🧮 EMI Calculator (Loan)</h3>
+        <div class="t24-form-grid">
+          <label>Principal (NPR)</label><input id="emiPrincipal" type="number" value="1000000">
+          <label>Annual Interest Rate (%)</label><input id="emiRate" type="number" step="0.01" value="10.5">
+          <label>Tenure (Months)</label><input id="emiTerm" type="number" value="60">
+        </div>
+        <div style="margin-top:6px;"><button class="t24-btn primary" onclick="calculateEMI()">Calculate EMI</button></div>
+        <div id="emiResult" style="margin-top:6px;font-weight:700;"></div>
+      </div>
+      <div class="t24-card"><h3>🏛️ FD Maturity Calculator</h3>
+        <div class="t24-form-grid">
+          <label>Principal (NPR)</label><input id="fdCalcPrincipal" type="number" value="100000">
+          <label>Interest Rate (%)</label><input id="fdCalcRate" type="number" step="0.01" value="10.5">
+          <label>Tenure (Months)</label><input id="fdCalcTerm" type="number" value="12">
+        </div>
+        <div style="margin-top:6px;"><button class="t24-btn primary" onclick="calculateFD()">Calculate Maturity Amount</button></div>
+        <div id="fdCalcResult" style="margin-top:6px;font-weight:700;"></div>
+      </div>
+      <div class="t24-card"><h3>📜 Audit Log (Last 50)</h3>
+        <div id="auditLogList">Loading...</div>
+      </div>
+      <div class="t24-card"><h3>📅 Daily Transaction Report</h3>
+        <div id="dailyReportList">Loading...</div>
+      </div>`;
+    try {
+      const al = await api('/api/audit-log');
+      document.getElementById('auditLogList').innerHTML = `<table class="t24-table"><thead><tr><th>ID</th><th>Action</th><th>Details</th><th>Performed By</th><th>Performed At</th></tr></thead><tbody>${al.logs.slice(0,50).map(l=>`<tr><td>${l.id}</td><td><b>${l.action}</b></td><td>${l.details||'-'}</td><td>${l.performed_by||'-'}</td><td>${l.performed_at||'-'}</td></tr>`).join('')}</tbody></table>`;
+      const dr = await api('/api/daily-report');
+      document.getElementById('dailyReportList').innerHTML = `<div>Date: <b>${dr.date}</b> — ${dr.transactions.length} transactions</div><table class="t24-table" style="margin-top:6px;"><thead><tr><th>Doc No.</th><th>Account</th><th>Particulars</th><th>Remarks</th><th>DR/CR</th><th class="num">Amount</th></tr></thead><tbody>${dr.transactions.slice(0,50).map(t=>`<tr><td>${t.tran_id}</td><td>${t.account_id}</td><td>${t.particulars}</td><td>${t.remarks||'-'}</td><td>${t.dr_cr}</td><td class="num">${t.amount.toFixed(2)}</td></tr>`).join('')}</tbody></table>`;
+    } catch(e){}
+  }
+
+  async function submitChequeRequest() {
+    try {
+      const d = await api('/api/cheque-request', { method:'POST', body: JSON.stringify({
+        account_id: document.getElementById('crAcc').value.trim().toUpperCase(),
+        leaves: parseInt(document.getElementById('crLeaves').value),
+        start_no: document.getElementById('crStart').value.trim()
+      })});
+      setStatus(d.message);
+      const list = await api('/api/cheque-requests');
+      document.getElementById('crList').innerHTML = `<table class="t24-table"><thead><tr><th>ID</th><th>Account</th><th>Leaves</th><th>Start No</th><th>Status</th></tr></thead><tbody>${list.requests.slice(0,10).map(r=>`<tr><td>${r.id}</td><td>${r.account_id}</td><td>${r.leaves}</td><td>${r.start_no||'-'}</td><td>${r.status}</td></tr>`).join('')}</tbody></table>`;
+    } catch(e){ setStatus(e.message, true); }
+  }
+  async function submitStopPayment() {
+    try {
+      const d = await api('/api/stop-payment', { method:'POST', body: JSON.stringify({
+        account_id: document.getElementById('spAcc').value.trim().toUpperCase(),
+        cheque_no: document.getElementById('spCheque').value.trim(),
+        reason: document.getElementById('spReason').value.trim().toUpperCase()
+      })});
+      setStatus(d.message);
+      const list = await api('/api/stop-payments');
+      document.getElementById('spList').innerHTML = `<table class="t24-table"><thead><tr><th>ID</th><th>Account</th><th>Cheque No</th><th>Reason</th><th>Status</th></tr></thead><tbody>${list.stop_payments.slice(0,10).map(r=>`<tr><td>${r.id}</td><td>${r.account_id}</td><td>${r.cheque_no}</td><td>${r.reason}</td><td>${r.status}</td></tr>`).join('')}</tbody></table>`;
+    } catch(e){ setStatus(e.message, true); }
+  }
+  async function submitSI() {
+    try {
+      const d = await api('/api/standing-instruction', { method:'POST', body: JSON.stringify({
+        from_account: document.getElementById('siFrom').value.trim().toUpperCase(),
+        to_account: document.getElementById('siTo').value.trim().toUpperCase(),
+        amount: parseFloat(document.getElementById('siAmount').value),
+        frequency: document.getElementById('siFreq').value,
+        next_date: document.getElementById('siNext').value.trim(),
+        remarks: document.getElementById('siRemarks').value.trim().toUpperCase()
+      })});
+      setStatus(d.message);
+      const list = await api('/api/standing-instructions');
+      document.getElementById('siList').innerHTML = `<table class="t24-table"><thead><tr><th>ID</th><th>From</th><th>To</th><th class="num">Amount</th><th>Frequency</th><th>Next Date</th><th>Status</th></tr></thead><tbody>${list.instructions.slice(0,10).map(r=>`<tr><td>${r.id}</td><td>${r.from_account}</td><td>${r.to_account}</td><td class="num">${r.amount}</td><td>${r.frequency}</td><td>${r.next_date}</td><td>${r.status}</td></tr>`).join('')}</tbody></table>`;
+    } catch(e){ setStatus(e.message, true); }
+  }
+  function calculateEMI() {
+    const P = parseFloat(document.getElementById('emiPrincipal').value);
+    const R = parseFloat(document.getElementById('emiRate').value) / 12 / 100;
+    const N = parseInt(document.getElementById('emiTerm').value);
+    const emi = P * R * Math.pow(1+R, N) / (Math.pow(1+R, N) - 1);
+    document.getElementById('emiResult').textContent = `Monthly EMI: NPR ${emi.toFixed(2)} | Total Payment: NPR ${(emi*N).toFixed(2)} | Total Interest: NPR ${(emi*N - P).toFixed(2)}`;
+  }
+  function calculateFD() {
+    const P = parseFloat(document.getElementById('fdCalcPrincipal').value);
+    const rate = parseFloat(document.getElementById('fdCalcRate').value) / 100;
+    const years = parseInt(document.getElementById('fdCalcTerm').value) / 12;
+    const mat = P * Math.pow(1 + rate, years);
+    document.getElementById('fdCalcResult').textContent = `Maturity Amount: NPR ${mat.toFixed(2)} | Interest Earned: NPR ${(mat - P).toFixed(2)}`;
+  }
 
   function runCopilot() {
     const q = document.getElementById('copilotInput').value.toLowerCase();
