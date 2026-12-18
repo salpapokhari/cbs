@@ -2,270 +2,94 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>nEpfosys CBS - Complete Banking & Accounting</title>
+<title>nEPCBSnp - Core Banking Solution</title>
 <style>
-  :root {
-    --bc-primary: #0078D4;
-    --bc-primary-dark: #005A9E;
-    --bc-bg: #F3F2F1;
-    --bc-surface: #FFFFFF;
-    --bc-border: #EDEBE9;
-    --bc-text: #323130;
-    --bc-text-secondary: #605E5C;
-    --bc-success: #107C10;
-    --bc-warning: #FFB900;
-    --bc-danger: #D13438;
-    --bc-hover: #F3F2F1;
-    --bc-selected: #EFF6FC;
-  }
-  * { box-sizing: border-box; font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 14px; }
-  body { margin: 0; padding: 0; background: var(--bc-bg); color: var(--bc-text); }
-
-  /* Allow text selection everywhere */
-  body, div, span, td, th, p, h1, h2, h3, h4, input, select, button, label {
-    user-select: text;
-    -webkit-user-select: text;
-  }
-
-  #loginView {
-    display: flex; justify-content: center; align-items: center; height: 100vh;
-    background: linear-gradient(135deg, #0078D4 0%, #005A9E 100%);
-  }
-  .bc-login-card {
-    width: 420px; background: var(--bc-surface); border-radius: 8px;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.25); padding: 36px;
-  }
-  .bc-login-card .logo-row { text-align: center; margin-bottom: 24px; }
-  .bc-login-card .logo-row .brand { font-size: 28px; font-weight: 600; color: var(--bc-primary); letter-spacing: -1px; }
-  .bc-login-card .logo-row .brand span { color: var(--bc-text); }
-  .bc-login-card .logo-row .sub { font-size: 12px; color: var(--bc-text-secondary); margin-top: 4px; }
-  .bc-login-field { margin-bottom: 16px; }
-  .bc-login-field label { display: block; font-size: 12px; font-weight: 600; color: var(--bc-text-secondary); margin-bottom: 4px; }
-  .bc-login-field input, .bc-login-field select {
-    width: 100%; height: 36px; border: 1px solid #8A8886; border-radius: 4px; padding: 0 12px;
-    font-size: 14px; background: #fff;
-  }
-  .bc-login-field input:focus, .bc-login-field select:focus {
-    outline: none; border-color: var(--bc-primary); box-shadow: 0 0 0 1px var(--bc-primary);
-  }
-  .bc-btn-primary {
-    width: 100%; height: 38px; background: var(--bc-primary); color: #fff; border: none;
-    border-radius: 4px; font-weight: 600; font-size: 14px; cursor: pointer; margin-top: 8px;
-  }
-  .bc-btn-primary:hover { background: var(--bc-primary-dark); }
-  .bc-login-msg { text-align: center; color: var(--bc-danger); font-size: 12px; margin-top: 12px; min-height: 18px; }
-
-  #cbsView { display: none; height: 100vh; flex-direction: column; }
-
-  .bc-topbar {
-    height: 48px; background: var(--bc-primary); color: #fff;
-    display: flex; align-items: center; padding: 0 16px; gap: 16px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1); z-index: 10;
-  }
-  .bc-topbar .brand { font-weight: 600; font-size: 16px; letter-spacing: -0.5px; }
-  .bc-topbar .env-tag {
-    background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 10px;
-    font-size: 10px; font-weight: 600; text-transform: uppercase;
-  }
-  .bc-topbar .search-wrap { flex: 1; max-width: 500px; position: relative; }
-  .bc-topbar .search-wrap input {
-    width: 100%; height: 32px; border: none; border-radius: 4px; padding: 0 32px 0 12px;
-    font-size: 13px; background: rgba(255,255,255,0.95);
-  }
-  .bc-topbar .search-wrap input:focus { outline: 2px solid #fff; }
-  .bc-topbar .search-wrap::after {
-    content: "🔍"; position: absolute; right: 10px; top: 7px; font-size: 14px; color: #666;
-  }
-  .bc-topbar .search-results {
-    position: absolute; top: 38px; left: 0; right: 0; background: #fff; border-radius: 4px;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.2); z-index: 20; max-height: 300px; overflow-y: auto;
-  }
-  .bc-topbar .search-results div {
-    padding: 8px 12px; cursor: pointer; border-bottom: 1px solid var(--bc-border); color: var(--bc-text);
-  }
-  .bc-topbar .search-results div:hover { background: var(--bc-selected); }
-  .bc-topbar .company-chip {
-    background: rgba(255,255,255,0.15); padding: 4px 10px; border-radius: 4px;
-    font-size: 12px; font-weight: 600; cursor: pointer;
-  }
-  .bc-topbar .user-chip { display: flex; align-items: center; gap: 8px; font-size: 12px; }
-  .bc-topbar .user-chip .avatar {
-    width: 28px; height: 28px; background: #fff; color: var(--bc-primary); border-radius: 50%;
-    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px;
-  }
-  .bc-topbar .logout-btn {
-    background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3);
-    padding: 4px 12px; border-radius: 4px; font-size: 12px; cursor: pointer;
-  }
-
-  .bc-main { flex: 1; display: flex; overflow: hidden; }
-  .bc-nav-rail {
-    width: 220px; background: var(--bc-surface); border-right: 1px solid var(--bc-border);
-    overflow-y: auto; padding: 12px 0; flex-shrink: 0;
-  }
-  .bc-nav-rail .nav-section {
-    font-size: 11px; font-weight: 700; color: var(--bc-text-secondary);
-    text-transform: uppercase; padding: 12px 16px 4px; letter-spacing: 0.5px;
-  }
-  .bc-nav-rail .nav-item {
-    padding: 8px 16px; cursor: pointer; display: flex; align-items: center; gap: 10px;
-    font-size: 13px; color: var(--bc-text); border-left: 3px solid transparent;
-  }
-  .bc-nav-rail .nav-item:hover { background: var(--bc-hover); }
-  .bc-nav-rail .nav-item.active {
-    background: var(--bc-selected); border-left-color: var(--bc-primary);
-    font-weight: 600; color: var(--bc-primary);
-  }
-  .bc-nav-rail .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
-
-  .bc-content { flex: 1; overflow-y: auto; padding: 20px 24px; background: var(--bc-bg); }
-  .bc-page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-  .bc-page-header h2 { margin: 0; font-size: 22px; font-weight: 600; color: var(--bc-text); }
-  .bc-page-header .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-  .bc-btn {
-    height: 32px; padding: 0 14px; border-radius: 4px; border: 1px solid #8A8886;
-    background: #fff; color: var(--bc-text); font-size: 13px; font-weight: 600; cursor: pointer;
-    display: inline-flex; align-items: center; gap: 6px;
-  }
-  .bc-btn:hover { background: #F3F2F1; }
-  .bc-btn.primary { background: var(--bc-primary); color: #fff; border-color: var(--bc-primary); }
-  .bc-btn.primary:hover { background: var(--bc-primary-dark); }
-  .bc-btn.danger { background: var(--bc-danger); color: #fff; border-color: var(--bc-danger); }
-  .bc-btn.success { background: var(--bc-success); color: #fff; border-color: var(--bc-success); }
-  .bc-btn.small { height: 26px; padding: 0 8px; font-size: 11px; }
-
-  .bc-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 24px; }
-  .bc-tile {
-    background: var(--bc-surface); border-radius: 6px; padding: 14px 18px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.08); border-left: 4px solid var(--bc-primary);
-  }
-  .bc-tile .label { font-size: 11px; font-weight: 600; color: var(--bc-text-secondary); text-transform: uppercase; }
-  .bc-tile .value { font-size: 22px; font-weight: 700; color: var(--bc-text); margin-top: 4px; }
-  .bc-tile .sub { font-size: 11px; color: var(--bc-text-secondary); margin-top: 2px; }
-  .bc-tile.success { border-left-color: var(--bc-success); }
-  .bc-tile.warning { border-left-color: var(--bc-warning); }
-  .bc-tile.danger { border-left-color: var(--bc-danger); }
-
-  .bc-card {
-    background: var(--bc-surface); border-radius: 6px; padding: 18px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 14px;
-  }
-  .bc-card h3 { margin: 0 0 10px 0; font-size: 14px; font-weight: 600; color: var(--bc-text); }
-
-  .bc-form-grid { display: grid; grid-template-columns: 170px 1fr 170px 1fr; gap: 8px 14px; align-items: center; }
-  .bc-form-grid .label { font-size: 12px; font-weight: 600; color: var(--bc-text-secondary); }
-  .bc-form-grid input, .bc-form-grid select {
-    height: 30px; border: 1px solid #8A8886; border-radius: 4px; padding: 0 10px; font-size: 13px;
-    width: 100%; background: #fff;
-  }
-  .bc-form-grid input:focus, .bc-form-grid select:focus {
-    outline: none; border-color: var(--bc-primary); box-shadow: 0 0 0 1px var(--bc-primary);
-  }
-  .bc-form-grid input[readonly] { background: #F3F2F1; color: var(--bc-text-secondary); }
-
-  .bc-table-toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
-  .bc-table-toolbar input {
-    height: 30px; border: 1px solid #8A8886; border-radius: 4px; padding: 0 10px; font-size: 13px;
-    width: 260px;
-  }
-  .bc-table { width: 100%; border-collapse: collapse; background: var(--bc-surface); font-size: 13px; }
-  .bc-table th {
-    background: #F3F2F1; color: var(--bc-text); text-align: left; padding: 7px 10px;
-    font-weight: 600; font-size: 12px; border-bottom: 2px solid var(--bc-border); cursor: pointer;
-  }
-  .bc-table td { padding: 7px 10px; border-bottom: 1px solid var(--bc-border); }
-  .bc-table tr:hover { background: var(--bc-hover); cursor: pointer; }
-  .bc-table tr.selected { background: var(--bc-selected); }
-  .bc-table .num { text-align: right; font-variant-numeric: tabular-nums; }
-  .bc-table .badge { padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
-  .badge.green { background: #DFF6DD; color: #107C10; }
-  .badge.red { background: #FDE7E9; color: #D13438; }
-  .badge.yellow { background: #FFF4CE; color: #8A6D00; }
-  .badge.blue { background: #EFF6FC; color: #0078D4; }
-  .badge.purple { background: #F3E8FF; color: #6B21A8; }
-
-  .bc-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; flex-wrap: wrap; gap: 12px; }
-  .bc-card-header .big-id { font-size: 18px; font-weight: 700; color: var(--bc-text); }
-  .bc-card-header .big-name { font-size: 13px; color: var(--bc-text-secondary); margin-top: 2px; }
-  .bc-balance-tiles { display: flex; gap: 8px; flex-wrap: wrap; }
-  .bc-balance-tile { padding: 8px 14px; border-radius: 6px; text-align: right; min-width: 120px; }
-  .bc-balance-tile.primary { background: var(--bc-primary); color: #fff; }
-  .bc-balance-tile.success { background: var(--bc-success); color: #fff; }
-  .bc-balance-tile.danger { background: var(--bc-danger); color: #fff; }
-  .bc-balance-tile .label { font-size: 10px; opacity: 0.9; text-transform: uppercase; }
-  .bc-balance-tile .value { font-size: 18px; font-weight: 700; }
-
-  .bc-status-bar {
-    height: 28px; background: var(--bc-primary); color: #fff; display: flex; align-items: center;
-    padding: 0 16px; font-size: 12px; gap: 12px; flex-shrink: 0;
-  }
-  .bc-status-bar .msg { flex: 1; }
-  .bc-status-bar .copilot-input {
-    background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3);
-    border-radius: 4px; padding: 2px 10px; color: #fff; font-size: 12px; width: 280px;
-  }
-  .bc-status-bar .copilot-input::placeholder { color: rgba(255,255,255,0.7); }
-
-  .hidden { display: none !important; }
-  .summary-row { display: flex; gap: 20px; margin-bottom: 10px; font-size: 13px; flex-wrap: wrap; }
-  .summary-row .pill { padding: 4px 12px; border-radius: 14px; font-weight: 600; }
-  .pill.dr { background: #FDE7E9; color: #D13438; }
-  .pill.cr { background: #DFF6DD; color: #107C10; }
-  .pill.net { background: #EFF6FC; color: #0078D4; }
-  .pill.recon { background: #F3E8FF; color: #6B21A8; }
-  .pill.nrb { background: #FFF4CE; color: #8A6D00; }
+  :root { --bc-primary:#0078D4; --bc-primary-dark:#005A9E; --bc-bg:#F3F2F1; --bc-surface:#FFF; --bc-border:#EDEBE9; --bc-text:#323130; --bc-text-secondary:#605E5C; --bc-success:#107C10; --bc-warning:#FFB900; --bc-danger:#D13438; --bc-selected:#EFF6FC; }
+  * { box-sizing:border-box; font-family:"Segoe UI",Arial,sans-serif; font-size:14px; }
+  body { margin:0; background:var(--bc-bg); color:var(--bc-text); user-select:text; }
+  #loginView { display:flex; justify-content:center; align-items:center; height:100vh; background:linear-gradient(135deg,#0078D4,#005A9E); }
+  .bc-login-card { width:420px; background:#fff; border-radius:8px; box-shadow:0 8px 32px rgba(0,0,0,.25); padding:36px; }
+  .brand { font-size:28px; font-weight:700; color:var(--bc-primary); text-align:center; }
+  .sub { font-size:12px; color:var(--bc-text-secondary); text-align:center; margin-top:4px; }
+  .bc-login-field { margin-bottom:14px; }
+  .bc-login-field label { display:block; font-size:12px; font-weight:600; color:var(--bc-text-secondary); margin-bottom:4px; }
+  .bc-login-field input,.bc-login-field select { width:100%; height:36px; border:1px solid #8A8886; border-radius:4px; padding:0 10px; }
+  .bc-btn-primary { width:100%; height:38px; background:var(--bc-primary); color:#fff; border:none; border-radius:4px; font-weight:600; cursor:pointer; margin-top:6px; }
+  .bc-login-msg { text-align:center; color:var(--bc-danger); font-size:12px; margin-top:10px; min-height:18px; }
+  #cbsView { display:none; height:100vh; flex-direction:column; }
+  .bc-topbar { height:48px; background:var(--bc-primary); color:#fff; display:flex; align-items:center; padding:0 16px; gap:12px; }
+  .bc-topbar .env-tag { background:rgba(255,255,255,.2); padding:2px 8px; border-radius:10px; font-size:10px; font-weight:600; }
+  .bc-topbar .search-wrap { flex:1; max-width:400px; position:relative; }
+  .bc-topbar .search-wrap input { width:100%; height:30px; border:none; border-radius:4px; padding:0 10px; }
+  .bc-topbar .search-results { position:absolute; top:34px; left:0; right:0; background:#fff; z-index:20; max-height:260px; overflow:auto; color:#000; border-radius:4px; box-shadow:0 4px 16px rgba(0,0,0,.2); }
+  .bc-topbar .search-results div { padding:8px 12px; cursor:pointer; border-bottom:1px solid #eee; }
+  .bc-topbar .cash-chip { background:#FFD7D7; color:#8B0000; padding:4px 10px; border-radius:14px; font-size:12px; font-weight:700; }
+  .bc-topbar .day-chip { background:rgba(255,255,255,.2); padding:4px 10px; border-radius:4px; font-size:12px; font-weight:700; cursor:pointer; }
+  .bc-topbar .user-chip { display:flex; align-items:center; gap:6px; font-size:12px; }
+  .bc-topbar .avatar { width:26px; height:26px; background:#fff; color:var(--bc-primary); border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; }
+  .bc-topbar .logout-btn { background:rgba(255,255,255,.15); color:#fff; border:1px solid rgba(255,255,255,.3); padding:4px 10px; border-radius:4px; cursor:pointer; }
+  .bc-main { flex:1; display:flex; overflow:hidden; }
+  .bc-nav-rail { width:220px; background:#fff; border-right:1px solid var(--bc-border); overflow-y:auto; padding:10px 0; flex-shrink:0; }
+  .nav-section { font-size:11px; font-weight:700; color:var(--bc-text-secondary); text-transform:uppercase; padding:10px 16px 4px; }
+  .nav-item { padding:8px 16px; cursor:pointer; display:flex; align-items:center; gap:8px; font-size:13px; border-left:3px solid transparent; }
+  .nav-item:hover { background:var(--bc-bg); }
+  .nav-item.active { background:var(--bc-selected); border-left-color:var(--bc-primary); font-weight:600; color:var(--bc-primary); }
+  .bc-content { flex:1; overflow-y:auto; padding:18px 22px; background:var(--bc-bg); }
+  .bc-page-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px; }
+  .bc-page-header h2 { margin:0; font-size:20px; }
+  .bc-btn { height:30px; padding:0 12px; border-radius:4px; border:1px solid #8A8886; background:#fff; font-size:12px; font-weight:600; cursor:pointer; }
+  .bc-btn.primary { background:var(--bc-primary); color:#fff; border-color:var(--bc-primary); }
+  .bc-btn.danger { background:var(--bc-danger); color:#fff; border-color:var(--bc-danger); }
+  .bc-btn.success { background:var(--bc-success); color:#fff; border-color:var(--bc-success); }
+  .bc-btn.small { height:24px; padding:0 8px; font-size:11px; }
+  .bc-card { background:#fff; border-radius:6px; padding:14px; box-shadow:0 1px 3px rgba(0,0,0,.08); margin-bottom:12px; }
+  .bc-tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-bottom:16px; }
+  .bc-tile { background:#fff; border-radius:6px; padding:12px 14px; border-left:4px solid var(--bc-primary); box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .bc-tile .label { font-size:11px; font-weight:600; color:var(--bc-text-secondary); text-transform:uppercase; }
+  .bc-tile .value { font-size:20px; font-weight:700; margin-top:2px; }
+  .bc-tile.danger { border-left-color:var(--bc-danger); }
+  .bc-tile.success { border-left-color:var(--bc-success); }
+  .bc-table { width:100%; border-collapse:collapse; background:#fff; font-size:13px; }
+  .bc-table th { background:#F3F2F1; text-align:left; padding:7px 10px; font-size:12px; border-bottom:2px solid var(--bc-border); }
+  .bc-table td { padding:7px 10px; border-bottom:1px solid var(--bc-border); }
+  .bc-table tr:hover { background:#F9F9F9; cursor:pointer; }
+  .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .badge { padding:2px 8px; border-radius:10px; font-size:11px; font-weight:600; }
+  .green { background:#DFF6DD; color:#107C10; } .red { background:#FDE7E9; color:#D13438; } .yellow { background:#FFF4CE; color:#8A6D00; } .blue { background:#EFF6FC; color:#0078D4; } .purple { background:#F3E8FF; color:#6B21A8; }
+  .bc-form-grid { display:grid; grid-template-columns:160px 1fr 160px 1fr; gap:8px 12px; align-items:center; }
+  .bc-form-grid input,.bc-form-grid select { height:30px; border:1px solid #8A8886; border-radius:4px; padding:0 8px; width:100%; }
+  .bc-status-bar { height:28px; background:var(--bc-primary); color:#fff; display:flex; align-items:center; padding:0 14px; font-size:12px; justify-content:space-between; }
+  .hidden { display:none !important; }
 </style>
 </head>
 <body>
 
-<!-- ==================== LOGIN ==================== -->
 <div id="loginView">
   <div class="bc-login-card">
-    <div class="logo-row">
-      <div class="brand"><span>nE</span>pfosys CBS</div>
-      <div class="sub">Complete Banking & Accounting Edition</div>
-    </div>
-    <div class="bc-login-field">
-      <label for="loginUser">User Name</label>
-      <input id="loginUser" class="upper" autofocus placeholder="Enter your user ID">
-    </div>
-    <div class="bc-login-field">
-      <label for="loginPass">Password</label>
-      <input id="loginPass" type="password" placeholder="Enter your password">
-    </div>
-    <div class="bc-login-field">
-      <label for="loginSol">Company / SOL ID</label>
-      <input id="loginSol" class="upper" maxlength="6" placeholder="6-digit SOL ID">
-    </div>
-    <div class="bc-login-field">
-      <label for="loginLang">Language</label>
-      <select id="loginLang">
-        <option value="INFENG">English (INFENG)</option>
-        <option value="HINENG">Hindi (HINENG)</option>
-        <option value="BENG">Bengali (BENG)</option>
-      </select>
-    </div>
+    <div class="brand">nEPCBSnp</div>
+    <div class="sub">Core Banking Solution</div>
+    <div style="height:16px"></div>
+    <div class="bc-login-field"><label>User Name</label><input id="loginUser" class="upper" autofocus></div>
+    <div class="bc-login-field"><label>Password</label><input id="loginPass" type="password"></div>
+    <div class="bc-login-field"><label>SOL ID</label><input id="loginSol" class="upper" maxlength="6" value="100001"></div>
     <button class="bc-btn-primary" onclick="doLogin()">Sign in</button>
     <div class="bc-login-msg" id="loginStatus"></div>
   </div>
 </div>
 
-<!-- ==================== WORKSPACE ==================== -->
 <div id="cbsView">
   <div class="bc-topbar">
-    <div class="brand">nEpfosys CBS</div>
+    <div style="font-weight:700;font-size:16px;">nEPCBSnp</div>
     <div class="env-tag">PRODUCTION</div>
     <div class="search-wrap">
       <input id="globalSearch" placeholder="Search pages (Ctrl+Q)..." autocomplete="off">
       <div class="search-results hidden" id="searchResults"></div>
     </div>
-    <div class="company-chip" id="companyChip" onclick="showPage('roleCenter')">🏢 SOL 100001</div>
+    <div class="cash-chip" id="cashChip" onclick="showTellerCash()">💵 Cash in Vault (DR): NPR 0.00</div>
+    <div class="day-chip" id="dayChip" onclick="toggleDay()">📅 DAY: OPEN</div>
     <div class="user-chip">
       <div class="avatar" id="userAvatar">OP</div>
-      <div>
-        <div id="userName" style="font-weight:600;">OPUSER</div>
-        <div id="userRole" style="font-size:10px; opacity:0.85;">OPUSER</div>
-      </div>
+      <div><div id="userName" style="font-weight:600;">OPUSER</div><div id="userRole" style="font-size:10px;">OPUSER</div></div>
     </div>
     <button class="logout-btn" onclick="doLogout()">Sign out</button>
   </div>
@@ -273,116 +97,115 @@
   <div class="bc-main">
     <div class="bc-nav-rail">
       <div class="nav-section">Home</div>
-      <div class="nav-item active" data-page="roleCenter" onclick="showPage('roleCenter')"><span class="icon">🏠</span> Role Center</div>
+      <div class="nav-item active" data-page="roleCenter" onclick="showPage('roleCenter')">🏠 Role Center</div>
 
       <div class="nav-section">Customers</div>
-      <div class="nav-item" data-page="accounts" onclick="showPage('accounts')"><span class="icon">👥</span> Accounts List</div>
-      <div class="nav-item" data-page="openAccount" onclick="showPage('openAccount')"><span class="icon">➕</span> Open Account</div>
-      <div class="nav-item" data-page="ledger" onclick="showPage('ledger')"><span class="icon">📒</span> Account Ledger</div>
+      <div class="nav-item" data-page="accounts" onclick="showPage('accounts')">👥 Customer Accounts</div>
+      <div class="nav-item" data-page="openAccount" onclick="showPage('openAccount')">➕ Open Account</div>
+      <div class="nav-item" data-page="ledger" onclick="showPage('ledger')">📒 Account Ledger</div>
 
       <div class="nav-section">Transactions</div>
-      <div class="nav-item" data-page="deposit" onclick="showPage('deposit')"><span class="icon">💰</span> Cash Deposit</div>
-      <div class="nav-item" data-page="withdraw" onclick="showPage('withdraw')"><span class="icon">💸</span> Cash Withdrawal</div>
-      <div class="nav-item" data-page="transfer" onclick="showPage('transfer')"><span class="icon">🔁</span> Fund Transfer</div>
+      <div class="nav-item" data-page="deposit" onclick="showPage('deposit')">💰 Cash Deposit</div>
+      <div class="nav-item" data-page="withdraw" onclick="showPage('withdraw')">💸 Cash Withdrawal</div>
+      <div class="nav-item" data-page="transfer" onclick="showPage('transfer')">🔁 Fund Transfer</div>
+
+      <div class="nav-section">Back Office</div>
+      <div class="nav-item" data-page="backOffice" onclick="showPage('backOffice')">🏦 Back Office Accounts</div>
 
       <div class="nav-section">Approvals</div>
-      <div class="nav-item" data-page="approvals" onclick="showPage('approvals')"><span class="icon">✅</span> Approvals <span id="pendingBadge" style="margin-left:auto;background:#D13438;color:#fff;border-radius:10px;padding:0 6px;font-size:10px;display:none;"></span></div>
+      <div class="nav-item" data-page="approvals" onclick="showPage('approvals')">✅ Approvals <span id="pendingBadge" style="margin-left:auto;background:#D13438;color:#fff;border-radius:10px;padding:0 6px;font-size:10px;display:none;"></span></div>
 
       <div class="nav-section">Reports</div>
-      <div class="nav-item" data-page="trialBalance" onclick="showPage('trialBalance')"><span class="icon">📊</span> Trial Balance</div>
-      <div class="nav-item" data-page="incomeStatement" onclick="showPage('incomeStatement')"><span class="icon">📈</span> Income Statement</div>
-      <div class="nav-item" data-page="dailyReport" onclick="showPage('dailyReport')"><span class="icon">📅</span> Daily Report</div>
-      <div class="nav-item" data-page="auditLog" onclick="showPage('auditLog')"><span class="icon">📜</span> Audit Log</div>
+      <div class="nav-item" data-page="trialBalance" onclick="showPage('trialBalance')">📊 Trial Balance</div>
 
       <div class="nav-section">Administration</div>
-      <div class="nav-item" data-page="users" onclick="showPage('users')"><span class="icon">👤</span> Users</div>
-      <div class="nav-item" data-page="branches" onclick="showPage('branches')"><span class="icon">🏢</span> Branches / SOL</div>
-      <div class="nav-item" data-page="standingInstructions" onclick="showPage('standingInstructions')"><span class="icon">🔂</span> Standing Instructions</div>
-      <div class="nav-item" data-page="superAdmin" onclick="showPage('superAdmin')"><span class="icon">🔐</span> Super Admin Ops</div>
+      <div class="nav-item" data-page="users" onclick="showPage('users')">👤 Users</div>
+      <div class="nav-item" data-page="branches" onclick="showPage('branches')">🏢 Branches / SOL</div>
+      <div class="nav-item" data-page="superAdmin" onclick="showPage('superAdmin')">🔐 Super Admin Ops</div>
     </div>
 
     <div class="bc-content" id="contentArea"></div>
   </div>
 
   <div class="bc-status-bar">
-    <div class="msg" id="statusMsg">Ready</div>
-    <input class="copilot-input" id="copilotInput" placeholder="Ask Copilot..." onkeydown="if(event.key==='Enter')runCopilot()">
+    <div id="statusMsg">Ready</div>
+    <div id="copilotBox"><input id="copilotInput" placeholder="Ask Copilot..." style="border:none;padding:2px 8px;border-radius:4px;" onkeydown="if(event.key==='Enter')runCopilot()"></div>
   </div>
 </div>
 
 <script>
   const API = '';
-  let token = null;
-  let currentUser = null;
-  let currentSol = '100001';
-  let currentRole = '';
-  let currentPage = 'roleCenter';
-  let allAccountsCache = [];
-  let allUsersCache = [];
+  let token = null, currentSol = '100001', currentRole = '', currentPage = 'roleCenter';
+  let allAccountsCache = [], allUsersCache = [], allBranchesCache = [];
+  let dayStatus = 'OPEN';
 
   const loginView = document.getElementById('loginView');
   const cbsView = document.getElementById('cbsView');
-  const loginStatus = document.getElementById('loginStatus');
   const statusMsg = document.getElementById('statusMsg');
   const contentArea = document.getElementById('contentArea');
 
-  function setStatus(msg, isError = false) {
-    statusMsg.textContent = msg;
-    statusMsg.style.color = isError ? '#FFD7D7' : '#fff';
-  }
-  function setLoginStatus(msg) { loginStatus.textContent = msg; }
-
-  async function api(path, opts = {}) {
-    const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+  function setStatus(m, err=false){ statusMsg.textContent = m; statusMsg.style.color = err ? '#FFD7D7' : '#fff'; }
+  async function api(path, opts={}) {
+    const headers = { 'Content-Type':'application/json', ...(opts.headers||{}) };
     if (token) headers['Authorization'] = token;
     const r = await fetch(API + path, { ...opts, headers });
-    const data = await r.json();
-    if (!r.ok) throw new Error(data.detail || 'Request failed');
-    return data;
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || 'Request failed');
+    return d;
   }
 
   async function doLogin() {
     const user_id = document.getElementById('loginUser').value.trim().toUpperCase();
     const password = document.getElementById('loginPass').value;
     const sol_id = document.getElementById('loginSol').value.trim().toUpperCase();
-    const language = document.getElementById('loginLang').value;
-    if (!user_id || !password || !sol_id) { setLoginStatus('All fields are required.'); return; }
-    setLoginStatus('Signing in...');
+    if (!user_id || !password || !sol_id) { document.getElementById('loginStatus').textContent = 'All fields required'; return; }
     try {
-      const data = await api('/api/login', {
-        method: 'POST',
-        body: JSON.stringify({ user_id, password, sol_id, language })
-      });
-      token = data.token;
-      currentUser = data.session.user_id;
-      currentSol = data.session.sol_id;
-      currentRole = data.session.role;
-      document.getElementById('userName').textContent = data.session.full_name || currentUser;
+      const data = await api('/api/login', { method:'POST', body: JSON.stringify({ user_id, password, sol_id }) });
+      token = data.token; currentSol = data.session.sol_id; currentRole = data.session.role;
+      document.getElementById('userName').textContent = data.session.full_name || data.session.user_id;
       document.getElementById('userRole').textContent = currentRole;
-      document.getElementById('userAvatar').textContent = currentUser.substring(0, 2);
-      document.getElementById('companyChip').textContent = '🏢 SOL ' + currentSol;
-      loginView.classList.add('hidden');
-      cbsView.style.display = 'flex';
+      document.getElementById('userAvatar').textContent = data.session.user_id.substring(0,2);
+      loginView.classList.add('hidden'); cbsView.style.display = 'flex';
+      await refreshCashChip();
       showPage('roleCenter');
-    } catch (e) { setLoginStatus(e.message); }
+    } catch(e) { document.getElementById('loginStatus').textContent = e.message; }
   }
 
   async function doLogout() {
-    if (token) { try { await api('/api/logout', { method: 'POST' }); } catch (e) {} }
-    token = null; currentUser = null;
-    cbsView.style.display = 'none';
-    loginView.classList.remove('hidden');
-    setLoginStatus('');
+    if (token) { try { await api('/api/logout', { method:'POST' }); } catch(e){} }
+    token = null; cbsView.style.display = 'none'; loginView.classList.remove('hidden');
+  }
+
+  async function refreshCashChip() {
+    try {
+      const d = await api('/api/teller-cash');
+      dayStatus = d.day_status;
+      document.getElementById('cashChip').textContent = `💵 Cash in Vault (DR): NPR ${d.vault_debit_balance.toLocaleString(undefined,{minimumFractionDigits:2})}`;
+      document.getElementById('dayChip').textContent = `📅 DAY: ${dayStatus}`;
+    } catch(e){}
+  }
+
+  function showTellerCash() {
+    refreshCashChip();
+    setStatus(`CASH IN VAULT / TELLER CASH (DEBIT BALANCE): NPR ${document.getElementById('cashChip').textContent.split('NPR ')[1]}`);
+  }
+
+  async function toggleDay() {
+    const action = dayStatus === 'OPEN' ? 'close' : 'open';
+    if (!confirm(`Are you sure you want to ${action.toUpperCase()} the day for SOL ${currentSol}?` + (action==='close' ? ' Teller/Vault cash will be set to 0.00.' : ''))) return;
+    try {
+      const d = await api('/api/day-' + action, { method:'POST' });
+      setStatus(d.message); await refreshCashChip(); showPage(currentPage);
+    } catch(e) { setStatus(e.message, true); }
   }
 
   function showPage(page) {
     currentPage = page;
-    document.querySelectorAll('.bc-nav-rail .nav-item').forEach(el => {
-      el.classList.toggle('active', el.dataset.page === page);
-    });
-    const renderers = {
+    document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.page === page));
+    const map = {
       roleCenter: renderRoleCenter,
-      accounts: renderAccountsList,
+      accounts: renderCustomerAccounts,
+      backOffice: renderBackOfficeAccounts,
       openAccount: renderOpenAccount,
       ledger: renderLedgerPage,
       deposit: renderDepositPage,
@@ -390,1201 +213,447 @@
       transfer: renderTransferPage,
       approvals: renderApprovalsPage,
       trialBalance: renderTrialBalancePage,
-      incomeStatement: renderIncomeStatementPage,
-      dailyReport: renderDailyReportPage,
-      auditLog: renderAuditLogPage,
       users: renderUsersPage,
       branches: renderBranchesPage,
-      standingInstructions: renderStandingInstructionsPage,
       superAdmin: renderSuperAdminPage
     };
-    if (renderers[page]) renderers[page]();
-    else contentArea.innerHTML = `<div class="bc-page-header"><h2>Page not found</h2></div>`;
+    if (map[page]) map[page]();
   }
 
   // ========== ROLE CENTER ==========
   async function renderRoleCenter() {
-    contentArea.innerHTML = `<div class="bc-page-header"><h2>Role Center</h2><div class="actions"><button class="bc-btn" onclick="renderRoleCenter()">🔄 Refresh</button></div></div><div id="rcContent">Loading...</div>`;
+    contentArea.innerHTML = `<div class="bc-page-header"><h2>Role Center — nEPCBSnp</h2><div><button class="bc-btn" onclick="toggleDay()">📅 Day Open / Close</button></div></div><div id="rc">Loading...</div>`;
     try {
       const d = await api('/api/role-center');
-      document.getElementById('rcContent').innerHTML = `
+      dayStatus = d.day_status;
+      document.getElementById('rc').innerHTML = `
         <div class="bc-tiles">
-          <div class="bc-tile success"><div class="label">Total Customer Deposits</div><div class="value">NPR ${d.total_deposits.toLocaleString()}</div><div class="sub">Savings + Current</div></div>
-          <div class="bc-tile danger"><div class="label">Cash Vault (DR)</div><div class="value">NPR ${d.total_cash.toLocaleString()}</div><div class="sub">Cash in vault (Debit balance)</div></div>
-          <div class="bc-tile"><div class="label">Reconciliation A/C (DR)</div><div class="value">NPR ${d.total_recon.toLocaleString()}</div><div class="sub">Reconciliation account</div></div>
-          <div class="bc-tile warning"><div class="label">NRB Account (DR)</div><div class="value">NPR ${d.total_nrb.toLocaleString()}</div><div class="sub">Nepal Rastra Bank</div></div>
-          <div class="bc-tile"><div class="label">Loans</div><div class="value">NPR ${d.total_loans.toLocaleString()}</div><div class="sub">Loan portfolio</div></div>
-          <div class="bc-tile ${d.pending_approvals > 0 ? 'warning' : ''}"><div class="label">Pending Approvals</div><div class="value">${d.pending_approvals}</div><div class="sub">Awaiting Checker</div></div>
-          <div class="bc-tile"><div class="label">Today's Transactions</div><div class="value">${d.today_transactions}</div><div class="sub">Ledger entries today</div></div>
-          <div class="bc-tile"><div class="label">Net Position (DR−CR)</div><div class="value">NPR ${d.net_position.toLocaleString()}</div><div class="sub">Global debit minus credit</div></div>
+          <div class="bc-tile success"><div class="label">Customer Deposits (CR)</div><div class="value">NPR ${d.total_deposits.toLocaleString()}</div></div>
+          <div class="bc-tile danger"><div class="label">Cash in Vault (DR Balance)</div><div class="value">NPR ${d.vault_debit_balance.toLocaleString()}</div></div>
+          <div class="bc-tile"><div class="label">Reconciliation (DR)</div><div class="value">NPR ${d.total_recon.toLocaleString()}</div></div>
+          <div class="bc-tile"><div class="label">NRB Account (DR)</div><div class="value">NPR ${d.total_nrb.toLocaleString()}</div></div>
+          <div class="bc-tile"><div class="label">Pending Approvals</div><div class="value">${d.pending_approvals}</div></div>
+          <div class="bc-tile"><div class="label">Day Status</div><div class="value">${d.day_status}</div></div>
         </div>
         <div class="bc-card">
-          <h3>Quick Actions</h3>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <button class="bc-btn primary" onclick="showPage('deposit')">💰 New Deposit (CR Customer / DR Vault)</button>
-            <button class="bc-btn primary" onclick="showPage('withdraw')">💸 New Withdrawal (DR Customer / CR Vault)</button>
-            <button class="bc-btn primary" onclick="showPage('transfer')">🔁 Fund Transfer</button>
-            <button class="bc-btn" onclick="showPage('openAccount')">➕ Open Account</button>
-            <button class="bc-btn" onclick="showPage('approvals')">✅ Approvals (${d.pending_approvals})</button>
-            <button class="bc-btn" onclick="showPage('trialBalance')">📊 Trial Balance</button>
-          </div>
-        </div>
-      `;
-      const badge = document.getElementById('pendingBadge');
-      if (d.pending_approvals > 0) { badge.style.display = 'inline-block'; badge.textContent = d.pending_approvals; }
-      else badge.style.display = 'none';
-    } catch (e) { document.getElementById('rcContent').innerHTML = `<div style="color:#D13438;">${e.message}</div>`; }
+          <button class="bc-btn primary" onclick="toggleDay()">${d.day_status === 'OPEN' ? '🔒 DAY CLOSE (Set Teller Cash = 0)' : '🔓 DAY OPEN'}</button>
+        </div>`;
+    } catch(e){ document.getElementById('rc').textContent = e.message; }
   }
 
-  // ========== ACCOUNTS LIST WITH CASH VAULT SECTION + RECON + NRB ==========
-  async function renderAccountsList() {
+  // ========== CUSTOMER ACCOUNTS (Top, simplified columns - no address/sol/scheme in list) ==========
+  async function renderCustomerAccounts() {
     contentArea.innerHTML = `
       <div class="bc-page-header">
-        <h2>Accounts List</h2>
-        <div class="actions">
-          <button class="bc-btn primary" onclick="showPage('openAccount')">➕ New Account</button>
-          <button class="bc-btn" onclick="renderAccountsList()">🔄 Refresh</button>
-        </div>
+        <h2>Customer Accounts</h2>
+        <div><button class="bc-btn primary" onclick="showPage('openAccount')">➕ New Account</button>
+        <button class="bc-btn" onclick="renderCustomerAccounts()">🔄 Refresh</button></div>
       </div>
-      <div class="bc-table-toolbar">
-        <input id="acctFilter" placeholder="Filter by ID, Name, SOL, Type..." oninput="filterAccountsTable()">
-        <span style="color:#605E5C;font-size:12px;">Click row → open Account Card • Select & copy any field</span>
-      </div>
-      <div id="accountsSummary" class="summary-row"></div>
-
-      <!-- CASH VAULT / RECON / NRB SECTION (ASSET ACCOUNTS - DR BALANCE) -->
-      <div class="bc-card" style="border-left:4px solid #D13438;">
-        <h3>🏦 Cash Vault, Reconciliation & NRB Accounts (Asset Accounts — Debit Balance)</h3>
-        <div id="vaultSummary" class="summary-row" style="margin-bottom:8px;"></div>
-        <table class="bc-table" id="vaultTable">
-          <thead>
-            <tr>
-              <th>Account No.</th>
-              <th>Account Name</th>
-              <th>Address</th>
-              <th>SOL</th>
-              <th>Scheme</th>
-              <th>Type</th>
-              <th class="num">DR Balance (Asset)</th>
-              <th class="num">CR Balance</th>
-              <th class="num">Net (DR−CR)</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody id="vaultTbody"></tbody>
+      <div style="margin-bottom:10px;"><input id="acctFilter" placeholder="Filter by ID or Name..." oninput="filterCustomers()" style="height:30px;width:260px;border:1px solid #8A8886;border-radius:4px;padding:0 8px;"></div>
+      <div class="bc-card">
+        <table class="bc-table">
+          <thead><tr>
+            <th>Account No.</th>
+            <th>Account Name</th>
+            <th>Type</th>
+            <th class="num">DR Balance</th>
+            <th class="num">CR Balance</th>
+            <th class="num">Net Balance</th>
+            <th>Status</th>
+          </tr></thead>
+          <tbody id="custTbody"></tbody>
         </table>
-      </div>
+      </div>`;
+    const d = await api('/api/accounts');
+    allAccountsCache = d.accounts;
+    renderCustomerRows(allAccountsCache.filter(a => !['CASH','RECON','NRB'].includes(a.account_type)));
+  }
 
-      <!-- CUSTOMER ACCOUNTS SECTION -->
-      <div class="bc-card" style="border-left:4px solid #107C10;">
-        <h3>👥 Customer Accounts (Liability Accounts — Credit Balance)</h3>
-        <table class="bc-table" id="accountsTable">
-          <thead>
-            <tr>
-              <th>Account No.</th>
-              <th>Holder Name</th>
-              <th>Address</th>
-              <th>SOL</th>
-              <th>Scheme</th>
-              <th>Type</th>
-              <th class="num">DR Balance</th>
-              <th class="num">CR Balance (Liability)</th>
-              <th class="num">Net (CR−DR)</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody id="accountsTbody"></tbody>
+  function renderCustomerRows(rows) {
+    const tb = document.getElementById('custTbody');
+    tb.innerHTML = rows.map(a => `
+      <tr onclick="openAccountCard('${a.account_id}')">
+        <td><b>${a.account_id}</b></td>
+        <td>${a.holder_name}</td>
+        <td>${a.account_type}</td>
+        <td class="num">${(a.dr_balance||0).toLocaleString(undefined,{minimumFractionDigits:2})}</td>
+        <td class="num" style="color:#107C10;font-weight:700;">${(a.cr_balance||0).toLocaleString(undefined,{minimumFractionDigits:2})}</td>
+        <td class="num"><b>${(a.net_display||0).toLocaleString(undefined,{minimumFractionDigits:2})}</b></td>
+        <td><span class="badge ${a.status==='ACTIVE'?'green':'red'}">${a.status}</span></td>
+      </tr>`).join('');
+  }
+  function filterCustomers() {
+    const q = (document.getElementById('acctFilter').value||'').toUpperCase();
+    renderCustomerRows(allAccountsCache.filter(a => !['CASH','RECON','NRB'].includes(a.account_type) && (a.account_id.includes(q) || a.holder_name.includes(q))));
+  }
+
+  // ========== BACK OFFICE ACCOUNTS (Separate Menu, always DR balance shown) ==========
+  async function renderBackOfficeAccounts() {
+    contentArea.innerHTML = `
+      <div class="bc-page-header"><h2>Back Office Accounts — Cash Vault / Reconciliation / NRB</h2>
+      <div><button class="bc-btn" onclick="renderBackOfficeAccounts()">🔄 Refresh</button></div></div>
+      <div class="bc-card">
+        <table class="bc-table">
+          <thead><tr>
+            <th>Account No.</th>
+            <th>Account Name</th>
+            <th>Type</th>
+            <th class="num">Cash in Vault / DR Balance</th>
+            <th class="num">CR Balance</th>
+            <th class="num">Net (DR−CR)</th>
+            <th>Status</th>
+          </tr></thead>
+          <tbody id="boTbody"></tbody>
         </table>
-      </div>
-    `;
-    try {
-      const d = await api('/api/accounts');
-      allAccountsCache = d.accounts;
-      renderGroupedAccounts(allAccountsCache);
-    } catch (e) { setStatus(e.message, true); }
+      </div>`;
+    const d = await api('/api/accounts');
+    allAccountsCache = d.accounts;
+    const rows = allAccountsCache.filter(a => ['CASH','RECON','NRB'].includes(a.account_type));
+    document.getElementById('boTbody').innerHTML = rows.map(a => `
+      <tr onclick="openAccountCard('${a.account_id}')">
+        <td><b>${a.account_id}</b></td>
+        <td>${a.holder_name}</td>
+        <td><span class="badge ${a.account_type==='CASH'?'red':a.account_type==='RECON'?'purple':'yellow'}">${a.account_type}</span></td>
+        <td class="num" style="color:#D13438;font-weight:700;">${(a.dr_balance||0).toLocaleString(undefined,{minimumFractionDigits:2})}</td>
+        <td class="num">${(a.cr_balance||0).toLocaleString(undefined,{minimumFractionDigits:2})}</td>
+        <td class="num"><b>${(a.net_display||0).toLocaleString(undefined,{minimumFractionDigits:2})}</b></td>
+        <td><span class="badge ${a.status==='ACTIVE'?'green':'red'}">${a.status}</span></td>
+      </tr>`).join('');
   }
 
-  function renderGroupedAccounts(rows) {
-    const vaultRows = rows.filter(a => a.account_type === 'CASH' || a.account_type === 'RECON' || a.account_type === 'NRB');
-    const customerRows = rows.filter(a => !(a.account_type === 'CASH' || a.account_type === 'RECON' || a.account_type === 'NRB'));
-
-    // Summary pills
-    const totalDr = rows.reduce((s, a) => s + (a.dr_balance || 0), 0);
-    const totalCr = rows.reduce((s, a) => s + (a.cr_balance || 0), 0);
-    const net = totalCr - totalDr;
-    document.getElementById('accountsSummary').innerHTML = `
-      <span class="pill dr">Total DR: NPR ${totalDr.toLocaleString(undefined, {minimumFractionDigits:2})}</span>
-      <span class="pill cr">Total CR: NPR ${totalCr.toLocaleString(undefined, {minimumFractionDigits:2})}</span>
-      <span class="pill net">Net: NPR ${net.toLocaleString(undefined, {minimumFractionDigits:2})}</span>
-    `;
-
-    // Vault summary
-    const vaultDrTotal = vaultRows.reduce((s, a) => s + (a.dr_balance || 0), 0);
-    const vaultCrTotal = vaultRows.reduce((s, a) => s + (a.cr_balance || 0), 0);
-    const vaultNet = vaultRows.reduce((s, a) => s + (a.net_display || 0), 0);
-    document.getElementById('vaultSummary').innerHTML = `
-      <span class="pill dr">Cash Vault/Recon/NRB Total DR: NPR ${vaultDrTotal.toLocaleString(undefined, {minimumFractionDigits:2})}</span>
-      <span class="pill cr">Total CR: NPR ${vaultCrTotal.toLocaleString(undefined, {minimumFractionDigits:2})}</span>
-      <span class="pill recon">Net Asset: NPR ${vaultNet.toLocaleString(undefined, {minimumFractionDigits:2})}</span>
-    `;
-
-    // Vault table
-    const vaultTbody = document.getElementById('vaultTbody');
-    vaultTbody.innerHTML = '';
-    if (!vaultRows.length) {
-      vaultTbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:16px;color:#605E5C;">No asset accounts</td></tr>';
-    } else {
-      vaultRows.forEach(a => {
-        const typeBadge = a.account_type === 'CASH' ? 'danger' : a.account_type === 'RECON' ? 'purple' : 'yellow';
-        const typeLabel = a.account_type === 'CASH' ? 'CASH VAULT' : a.account_type === 'RECON' ? 'RECONCILIATION' : 'NRB';
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td><b>${a.account_id}</b></td>
-          <td>${a.holder_name}</td>
-          <td>${a.address || '-'}</td>
-          <td>${a.sol_id}</td>
-          <td>${a.scheme_code}</td>
-          <td><span class="badge ${typeBadge}">${typeLabel}</span></td>
-          <td class="num" style="color:#D13438;font-weight:700;">${(a.dr_balance || 0).toLocaleString(undefined, {minimumFractionDigits:2})}</td>
-          <td class="num">${(a.cr_balance || 0).toLocaleString(undefined, {minimumFractionDigits:2})}</td>
-          <td class="num"><b>${(a.net_display || 0).toLocaleString(undefined, {minimumFractionDigits:2})}</b></td>
-          <td><span class="badge ${a.status === 'ACTIVE' ? 'green' : 'red'}">${a.status}</span></td>
-        `;
-        tr.onclick = () => openAccountCard(a.account_id);
-        vaultTbody.appendChild(tr);
-      });
-    }
-
-    // Customer table
-    const tbody = document.getElementById('accountsTbody');
-    tbody.innerHTML = '';
-    if (!customerRows.length) {
-      tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:16px;color:#605E5C;">No customer accounts</td></tr>';
-    } else {
-      customerRows.forEach(a => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td><b>${a.account_id}</b></td>
-          <td>${a.holder_name}</td>
-          <td>${a.address || '-'}</td>
-          <td>${a.sol_id}</td>
-          <td>${a.scheme_code}</td>
-          <td>${a.account_type}</td>
-          <td class="num">${(a.dr_balance || 0).toLocaleString(undefined, {minimumFractionDigits:2})}</td>
-          <td class="num" style="color:#107C10;font-weight:700;">${(a.cr_balance || 0).toLocaleString(undefined, {minimumFractionDigits:2})}</td>
-          <td class="num"><b>${(a.net_display || 0).toLocaleString(undefined, {minimumFractionDigits:2})}</b></td>
-          <td><span class="badge ${a.status === 'ACTIVE' ? 'green' : a.status === 'CLOSED' ? 'red' : 'yellow'}">${a.status}</span></td>
-        `;
-        tr.onclick = () => openAccountCard(a.account_id);
-        tbody.appendChild(tr);
-      });
-    }
-  }
-
-  function filterAccountsTable() {
-    const q = (document.getElementById('acctFilter')?.value || '').toUpperCase();
-    const filtered = allAccountsCache.filter(a =>
-      a.account_id.includes(q) || a.holder_name.includes(q) || a.sol_id.includes(q) ||
-      a.account_type.includes(q) || (a.address || '').includes(q)
-    );
-    renderGroupedAccounts(filtered);
-  }
-
-  // ========== ACCOUNT CARD ==========
+  // ========== ACCOUNT CARD (full details appear only after clicking) ==========
   async function openAccountCard(accountId) {
-    contentArea.innerHTML = `<div class="bc-page-header"><h2>Account Card</h2></div><div>Loading...</div>`;
-    try {
-      const [acct, ledger] = await Promise.all([
-        api(`/api/account/${encodeURIComponent(accountId)}`),
-        api(`/api/acli/${encodeURIComponent(accountId)}`)
-      ]);
-      const a = acct.account;
-      const entries = ledger.entries;
-      const isAsset = acct.is_asset_account;
-      contentArea.innerHTML = `
-        <div class="bc-page-header">
-          <h2>Account Card — ${a.account_id}</h2>
-          <div class="actions">
-            <button class="bc-btn" onclick="showPage('accounts')">← Back to List</button>
-            <button class="bc-btn primary" onclick="showEditAccountModal('${a.account_id}')">✏️ Edit Account</button>
-            <button class="bc-btn danger" onclick="closeAccountPrompt('${a.account_id}', ${a.balance})">🚫 Close Account</button>
-            <button class="bc-btn" onclick="printStatement('${a.account_id}')">🖨️ Print Statement</button>
-          </div>
+    contentArea.innerHTML = `<div>Loading...</div>`;
+    const [acct, ledger] = await Promise.all([api(`/api/account/${encodeURIComponent(accountId)}`), api(`/api/acli/${encodeURIComponent(accountId)}`)]);
+    const a = acct.account;
+    contentArea.innerHTML = `
+      <div class="bc-page-header">
+        <h2>Account Card — ${a.account_id}</h2>
+        <div>
+          <button class="bc-btn" onclick="showPage('${['CASH','RECON','NRB'].includes(a.account_type)?'backOffice':'accounts'}')">← Back</button>
+          <button class="bc-btn primary" onclick="showEditAccountModal('${a.account_id}')">✏️ Edit Account</button>
+          <button class="bc-btn danger" onclick="closeAccountPrompt('${a.account_id}', ${a.balance})">🚫 Close Account</button>
+          <button class="bc-btn" onclick="printStatement('${a.account_id}')">🖨️ Print Statement</button>
         </div>
-        <div class="bc-card">
-          <div class="bc-card-header">
-            <div>
-              <div class="big-id">${a.account_id}</div>
-              <div class="big-name">${a.holder_name}</div>
-              <div style="font-size:12px;color:#605E5C;margin-top:2px;">${a.address || 'No address'}</div>
-              <div style="margin-top:8px;display:flex;gap:16px;font-size:12px;color:#605E5C;flex-wrap:wrap;">
-                <span><b>SOL:</b> ${a.sol_id}</span>
-                <span><b>Scheme:</b> ${a.scheme_code}</span>
-                <span><b>Type:</b> ${a.account_type}</span>
-                <span><b>Opened:</b> ${a.opening_date}</span>
-                <span><b>Interest:</b> ${a.interest_rate || 0}%</span>
-                <span><b>Status:</b> <span class="badge ${a.status === 'ACTIVE' ? 'green' : a.status === 'CLOSED' ? 'red' : 'yellow'}">${a.status}</span></span>
-              </div>
-            </div>
-            <div class="bc-balance-tiles">
-              <div class="bc-balance-tile ${isAsset ? 'danger' : 'danger'}"><div class="label">DR Balance</div><div class="value">NPR ${acct.dr_balance.toLocaleString(undefined, {minimumFractionDigits:2})}</div></div>
-              <div class="bc-balance-tile success"><div class="label">CR Balance</div><div class="value">NPR ${acct.cr_balance.toLocaleString(undefined, {minimumFractionDigits:2})}</div></div>
-              <div class="bc-balance-tile primary"><div class="label">${isAsset ? 'Net Asset' : 'Net Liability'}</div><div class="value">NPR ${acct.net_movement.toLocaleString(undefined, {minimumFractionDigits:2})}</div></div>
-            </div>
-          </div>
-          <div style="display:flex;gap:16px;font-size:12px;color:#605E5C;margin-top:8px;flex-wrap:wrap;">
-            <span><b>Entries:</b> ${acct.entries_count}</span>
-            ${acct.last_transaction ? `<span><b>Last Txn:</b> ${acct.last_transaction.dr_cr} NPR ${acct.last_transaction.amount.toLocaleString(undefined, {minimumFractionDigits:2})} — ${acct.last_transaction.particulars}</span>` : '<span>No transactions yet</span>'}
-          </div>
+      </div>
+      <div class="bc-card">
+        <div style="font-size:18px;font-weight:700;">${a.account_id} — ${a.holder_name}</div>
+        <div style="color:#605E5C;margin:4px 0;">Address: ${a.address || '-'} | SOL: ${a.sol_id} | Scheme: ${a.scheme_code} | Type: ${a.account_type} | Interest Rate: ${a.interest_rate||0}% | Status: ${a.status}</div>
+        <div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap;">
+          <div class="bc-tile danger"><div class="label">DR Balance</div><div class="value">NPR ${acct.dr_balance.toLocaleString(undefined,{minimumFractionDigits:2})}</div></div>
+          <div class="bc-tile success"><div class="label">CR Balance</div><div class="value">NPR ${acct.cr_balance.toLocaleString(undefined,{minimumFractionDigits:2})}</div></div>
+          <div class="bc-tile"><div class="label">Net</div><div class="value">NPR ${acct.net_movement.toLocaleString(undefined,{minimumFractionDigits:2})}</div></div>
         </div>
-        <div class="bc-card">
-          <h3>Ledger Entries</h3>
-          <table class="bc-table">
-            <thead>
-              <tr><th>Document No.</th><th>Date</th><th>Particulars (Description)</th><th>DR/CR</th><th class="num">Amount</th><th class="num">Running Balance</th><th>Posted By</th></tr>
-            </thead>
-            <tbody id="ledgerTbody"></tbody>
-          </table>
-        </div>
-      `;
-      const tbody = document.getElementById('ledgerTbody');
-      if (!entries.length) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:20px;color:#605E5C;">No ledger entries</td></tr>';
-      } else {
-        entries.forEach(e => {
-          const tr = document.createElement('tr');
-          tr.innerHTML = `
-            <td><b>${e.tran_id}</b></td>
-            <td>${e.tran_date}</td>
-            <td>${e.particulars}</td>
-            <td><span class="badge ${e.dr_cr === 'CR' ? 'green' : 'blue'}">${e.dr_cr}</span></td>
-            <td class="num">${e.amount.toLocaleString(undefined, {minimumFractionDigits:2})}</td>
-            <td class="num">${e.running_bal.toLocaleString(undefined, {minimumFractionDigits:2})}</td>
-            <td>${e.posted_by}</td>
-          `;
-          tbody.appendChild(tr);
-        });
-      }
-      setStatus(`Account Card opened: ${a.account_id} — ${a.holder_name}`);
-    } catch (e) {
-      contentArea.innerHTML = `<div style="color:#D13438;">${e.message}</div>`;
-    }
-  }
-
-  // ========== PRINT STATEMENT (ONLY Name, Address, Interest Rate, Date-wise Entries with Descriptions) ==========
-  async function printStatement(accountId) {
-    try {
-      const d = await api(`/api/statement/${encodeURIComponent(accountId)}`);
-      const a = d.account;
-      const entries = d.entries;
-      const win = window.open('', '_blank', 'width=900,height=700');
-      win.document.write(`
-        <html>
-        <head>
-          <title>Account Statement — ${a.account_id}</title>
-          <style>
-            body { font-family: Arial, sans-serif; padding: 24px; color: #000; }
-            h2 { margin: 0 0 4px 0; }
-            .meta { margin-bottom: 16px; font-size: 13px; line-height: 1.7; }
-            .meta b { display: inline-block; width: 140px; }
-            table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 12px; }
-            th { background: #222; color: #fff; padding: 6px 8px; text-align: left; }
-            td { padding: 5px 8px; border-bottom: 1px solid #ccc; }
-            .num { text-align: right; }
-            .footer { margin-top: 24px; font-size: 11px; color: #555; }
-            @media print { body { padding: 10px; } }
-          </style>
-        </head>
-        <body>
-          <h2>ACCOUNT STATEMENT</h2>
-          <div class="meta">
-            <div><b>Account Name:</b> ${a.holder_name}</div>
-            <div><b>Address:</b> ${a.address || '-'}</div>
-            <div><b>Interest Rate:</b> ${a.interest_rate || 0}%</div>
-            <div><b>Account No.:</b> ${a.account_id}</div>
-            <div><b>Printed On:</b> ${new Date().toLocaleString()}</div>
-          </div>
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Doc No.</th>
-                <th>Description (Particulars)</th>
-                <th>DR/CR</th>
-                <th class="num">Amount (NPR)</th>
-                <th class="num">Running Balance</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${entries.length ? entries.map(e => `
-                <tr>
-                  <td>${e.tran_date}</td>
-                  <td>${e.tran_id}</td>
-                  <td>${e.particulars}</td>
-                  <td>${e.dr_cr}</td>
-                  <td class="num">${e.amount.toLocaleString(undefined, {minimumFractionDigits:2})}</td>
-                  <td class="num">${e.running_bal.toLocaleString(undefined, {minimumFractionDigits:2})}</td>
-                </tr>
-              `).join('') : '<tr><td colspan="6" style="text-align:center;">No entries</td></tr>'}
-            </tbody>
-          </table>
-          <div class="footer">nEpfosys CBS — Date-wise Account Statement (AD dates)</div>
-          <script>window.onload = function() { window.print(); }<\/script>
-        </body>
-        </html>
-      `);
-      win.document.close();
-    } catch (e) { setStatus(e.message, true); }
+      </div>
+      <div class="bc-card">
+        <table class="bc-table">
+          <thead><tr><th>Doc No.</th><th>Date</th><th>Description</th><th>DR/CR</th><th class="num">Amount</th><th class="num">Running Bal</th></tr></thead>
+          <tbody>${ledger.entries.map(e=>`<tr><td>${e.tran_id}</td><td>${e.tran_date}</td><td>${e.particulars}</td><td>${e.dr_cr}</td><td class="num">${e.amount.toLocaleString(undefined,{minimumFractionDigits:2})}</td><td class="num">${e.running_bal.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>`).join('')}</tbody>
+        </table>
+      </div>`;
   }
 
   function showEditAccountModal(accountId) {
-    const acc = allAccountsCache.find(a => a.account_id === accountId);
-    if (!acc) { setStatus('Account not in cache. Refresh Accounts List first.', true); return; }
+    const acc = allAccountsCache.find(a=>a.account_id===accountId);
+    if (!acc) return;
     contentArea.innerHTML = `
-      <div class="bc-page-header">
-        <h2>Edit Account — ${accountId}</h2>
-        <div class="actions">
-          <button class="bc-btn primary" onclick="submitEditAccount('${accountId}')">💾 Save Changes</button>
-          <button class="bc-btn" onclick="openAccountCard('${accountId}')">← Cancel</button>
-        </div>
-      </div>
-      <div class="bc-card">
-        <h3>Edit Account Details</h3>
-        <div class="bc-form-grid">
-          <div class="label">Holder Name:</div><input id="editHolder" class="upper" value="${acc.holder_name}">
-          <div class="label">Address:</div><input id="editAddress" class="upper" value="${acc.address || ''}">
-          <div class="label">Account Type:</div>
-          <select id="editType">
-            <option value="SAVINGS" ${acc.account_type === 'SAVINGS' ? 'selected' : ''}>SAVINGS</option>
-            <option value="CURRENT" ${acc.account_type === 'CURRENT' ? 'selected' : ''}>CURRENT</option>
-            <option value="LOAN" ${acc.account_type === 'LOAN' ? 'selected' : ''}>LOAN</option>
-            <option value="FD" ${acc.account_type === 'FD' ? 'selected' : ''}>FIXED DEPOSIT</option>
-            <option value="CASH" ${acc.account_type === 'CASH' ? 'selected' : ''}>CASH VAULT</option>
-            <option value="RECON" ${acc.account_type === 'RECON' ? 'selected' : ''}>RECONCILIATION</option>
-            <option value="NRB" ${acc.account_type === 'NRB' ? 'selected' : ''}>NRB</option>
-          </select>
-          <div class="label">Scheme Code:</div><input id="editScheme" class="upper" value="${acc.scheme_code}" maxlength="4">
-          <div class="label">SOL ID:</div><input id="editSol" class="upper" value="${acc.sol_id}" maxlength="6">
-          <div class="label">Status:</div>
-          <select id="editStatus">
-            <option value="ACTIVE" ${acc.status === 'ACTIVE' ? 'selected' : ''}>ACTIVE</option>
-            <option value="DORMANT" ${acc.status === 'DORMANT' ? 'selected' : ''}>DORMANT</option>
-            <option value="CLOSED" ${acc.status === 'CLOSED' ? 'selected' : ''}>CLOSED</option>
-          </select>
-          <div class="label">Interest Rate (%):</div><input type="number" id="editRate" value="${acc.interest_rate || 0}" step="0.1">
-        </div>
-      </div>
-    `;
+      <div class="bc-page-header"><h2>Edit Account — ${accountId}</h2>
+      <div><button class="bc-btn primary" onclick="submitEditAccount('${accountId}')">💾 Save</button>
+      <button class="bc-btn" onclick="openAccountCard('${accountId}')">Cancel</button></div></div>
+      <div class="bc-card"><div class="bc-form-grid">
+        <div>Holder Name</div><input id="editHolder" value="${acc.holder_name}">
+        <div>Address</div><input id="editAddress" value="${acc.address||''}">
+        <div>Type</div><input id="editType" value="${acc.account_type}">
+        <div>Scheme</div><input id="editScheme" value="${acc.scheme_code}">
+        <div>SOL</div><input id="editSol" value="${acc.sol_id}">
+        <div>Status</div><input id="editStatus" value="${acc.status}">
+        <div>Interest Rate</div><input id="editRate" type="number" value="${acc.interest_rate||0}">
+      </div></div>`;
+  }
+  async function submitEditAccount(id) {
+    const d = await api('/api/edit-account', { method:'POST', body: JSON.stringify({
+      account_id:id, holder_name:document.getElementById('editHolder').value.toUpperCase(),
+      address:document.getElementById('editAddress').value.toUpperCase(),
+      account_type:document.getElementById('editType').value.toUpperCase(),
+      scheme_code:document.getElementById('editScheme').value.toUpperCase(),
+      sol_id:document.getElementById('editSol').value.trim(),
+      status:document.getElementById('editStatus').value.toUpperCase(),
+      interest_rate:parseFloat(document.getElementById('editRate').value)||0
+    })});
+    setStatus(d.message); openAccountCard(id);
   }
 
-  async function submitEditAccount(accountId) {
-    try {
-      const d = await api('/api/edit-account', {
-        method: 'POST',
-        body: JSON.stringify({
-          account_id: accountId,
-          holder_name: document.getElementById('editHolder').value.trim().toUpperCase(),
-          address: document.getElementById('editAddress').value.trim().toUpperCase(),
-          account_type: document.getElementById('editType').value,
-          scheme_code: document.getElementById('editScheme').value.trim().toUpperCase(),
-          sol_id: document.getElementById('editSol').value.trim(),
-          status: document.getElementById('editStatus').value,
-          interest_rate: parseFloat(document.getElementById('editRate').value) || 0
-        })
-      });
-      setStatus(d.message);
-      await refreshAccountsCache();
-      openAccountCard(accountId);
-    } catch (e) { setStatus(e.message, true); }
+  async function closeAccountPrompt(id, bal) {
+    if (bal !== 0) { setStatus('Cannot close account with non-zero balance.', true); return; }
+    if (!confirm(`Close account ${id}?`)) return;
+    const d = await api('/api/close-account', { method:'POST', body: JSON.stringify({ account_id:id, reason:'CUSTOMER REQUEST' }) });
+    setStatus(d.message); openAccountCard(id);
   }
 
-  async function refreshAccountsCache() {
-    try { const d = await api('/api/accounts'); allAccountsCache = d.accounts; } catch (e) {}
+  // ========== STATEMENT PRINT (Name, Address, Interest Rate, date-wise entries) ==========
+  async function printStatement(accountId) {
+    const d = await api(`/api/statement/${encodeURIComponent(accountId)}`);
+    const a = d.account;
+    const win = window.open('', '_blank');
+    win.document.write(`
+      <html><head><title>Statement — ${a.account_id}</title>
+      <style>body{font-family:Arial;padding:20px}table{width:100%;border-collapse:collapse;font-size:12px}th{background:#222;color:#fff;padding:5px}td{padding:4px;border-bottom:1px solid #ccc}.num{text-align:right}</style>
+      </head><body>
+      <h2>ACCOUNT STATEMENT — nEPCBSnp</h2>
+      <p><b>Account Name:</b> ${a.holder_name}<br>
+      <b>Address:</b> ${a.address||'-'}<br>
+      <b>Interest Rate:</b> ${a.interest_rate||0}%<br>
+      <b>Account No.:</b> ${a.account_id}</p>
+      <table><thead><tr><th>Date</th><th>Doc No.</th><th>Description</th><th>DR/CR</th><th class="num">Amount</th><th class="num">Running Balance</th></tr></thead>
+      <tbody>${d.entries.map(e=>`<tr><td>${e.tran_date}</td><td>${e.tran_id}</td><td>${e.particulars}</td><td>${e.dr_cr}</td><td class="num">${e.amount.toFixed(2)}</td><td class="num">${e.running_bal.toFixed(2)}</td></tr>`).join('')}</tbody></table>
+      <script>window.onload=()=>window.print()<\/script></body></html>`);
+    win.document.close();
   }
 
-  async function closeAccountPrompt(accountId, balance) {
-    if (balance !== 0) {
-      setStatus(`Cannot close account with balance NPR ${balance.toFixed(2)}. Withdraw balance first.`, true);
-      return;
-    }
-    if (!confirm(`Close account ${accountId}? This will mark it CLOSED.`)) return;
-    try {
-      const d = await api('/api/close-account', {
-        method: 'POST',
-        body: JSON.stringify({ account_id: accountId, reason: 'CUSTOMER REQUEST' })
-      });
-      setStatus(d.message);
-      await refreshAccountsCache();
-      openAccountCard(accountId);
-    } catch (e) { setStatus(e.message, true); }
-  }
-
-  // ========== OPEN ACCOUNT ==========
-  function renderOpenAccount() {
-    contentArea.innerHTML = `
-      <div class="bc-page-header">
-        <h2>Open Account</h2>
-        <div class="actions">
-          <button class="bc-btn primary" onclick="submitOpenAccount()">💾 Create Account</button>
-          <button class="bc-btn" onclick="showPage('accounts')">← Back</button>
-        </div>
-      </div>
-      <div class="bc-card">
-        <h3>Account Details</h3>
-        <div class="bc-form-grid">
-          <div class="label">SOL ID (6 digits):</div><input id="oaacSol" class="upper" value="100001" maxlength="6">
-          <div class="label">Scheme Code (4 chars):</div><input id="oaacSchm" class="upper" value="5012" maxlength="4">
-          <div class="label">Account Holder Name:</div><input id="oaacName" class="upper" placeholder="Enter holder name">
-          <div class="label">Address:</div><input id="oaacAddress" class="upper" placeholder="Address">
-          <div class="label">Account Type:</div>
-          <select id="oaacType">
-            <option value="SAVINGS">SAVINGS</option>
-            <option value="CURRENT">CURRENT</option>
-            <option value="LOAN">LOAN</option>
-            <option value="FD">FIXED DEPOSIT</option>
-          </select>
-          <div class="label">Interest Rate (%):</div><input type="number" id="oaacRate" value="4.5" step="0.1">
-          <div class="label">Next Account No.:</div><input id="oaacPreview" readonly>
-        </div>
-      </div>
-    `;
-    document.getElementById('oaacSol').addEventListener('input', updateOAACPreview);
-    document.getElementById('oaacSchm').addEventListener('input', updateOAACPreview);
-    updateOAACPreview();
-  }
-
-  function updateOAACPreview() {
-    const sol = document.getElementById('oaacSol').value.trim();
-    const schm = document.getElementById('oaacSchm').value.trim().toUpperCase();
-    const p = document.getElementById('oaacPreview');
-    if (sol.length === 6 && schm.length === 4) p.value = sol + schm + '?????';
-    else p.value = '(enter 6-digit SOL and 4-char scheme)';
-  }
-
-  async function submitOpenAccount() {
-    const holder_name = document.getElementById('oaacName').value.trim().toUpperCase();
-    const address = document.getElementById('oaacAddress').value.trim().toUpperCase();
-    const sol_id = document.getElementById('oaacSol').value.trim();
-    const scheme_code = document.getElementById('oaacSchm').value.trim().toUpperCase();
-    const account_type = document.getElementById('oaacType').value.toUpperCase();
-    const interest_rate = parseFloat(document.getElementById('oaacRate').value) || 4.5;
-    if (!holder_name) { setStatus('Holder name required.', true); return; }
-    try {
-      const d = await api('/api/oaac', {
-        method: 'POST',
-        body: JSON.stringify({ holder_name, address, sol_id, scheme_code, account_type, interest_rate })
-      });
-      setStatus(d.message);
-      updateOAACPreview();
-    } catch (e) { setStatus(e.message, true); }
-  }
-
-  // ========== LEDGER PAGE ==========
+  // ========== LEDGER PAGE (SEARCH BY NAME FIXED) ==========
   function renderLedgerPage() {
     contentArea.innerHTML = `
       <div class="bc-page-header"><h2>Account Ledger</h2></div>
       <div class="bc-card">
-        <div class="bc-form-grid">
-          <div class="label">Account ID / Name:</div><input id="acliAcc" class="upper" placeholder="ID or Name">
-          <div class="label">Clear Balance:</div><input id="acliBal" readonly>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <input id="acliAcc" placeholder="Enter Account ID or Customer Name (e.g. RAJU)" style="height:32px;width:320px;padding:0 10px;border:1px solid #8A8886;border-radius:4px;">
+          <button class="bc-btn primary" onclick="fetchLedgerPage()">🔍 Search & Fetch</button>
+          <button class="bc-btn" onclick="printStatement(document.getElementById('acliAcc').value.trim().toUpperCase())">🖨️ Print Statement</button>
         </div>
-        <div style="margin-top:12px;display:flex;gap:8px;">
-          <button class="bc-btn primary" onclick="fetchLedgerPage()">🔍 Fetch</button>
-          <button class="bc-btn" onclick="printLedgerStatement()">🖨️ Print Statement</button>
-        </div>
+        <div id="acliSearchList" style="margin-top:8px;"></div>
       </div>
       <div class="bc-card" id="ledgerInfoBox" style="display:none;"></div>
       <div class="bc-card">
-        <h3>Entries</h3>
-        <table class="bc-table">
-          <thead><tr><th>Document No.</th><th>Date</th><th>Particulars (Description)</th><th>DR/CR</th><th class="num">Amount</th><th class="num">Running Balance</th><th>Posted By</th></tr></thead>
-          <tbody id="ledgerPageTbody"></tbody>
-        </table>
-      </div>
-    `;
+        <table class="bc-table"><thead><tr><th>Doc No.</th><th>Date</th><th>Description</th><th>DR/CR</th><th class="num">Amount</th><th class="num">Running Balance</th></tr></thead>
+        <tbody id="ledgerPageTbody"></tbody></table>
+      </div>`;
   }
 
   async function fetchLedgerPage() {
-    const accId = document.getElementById('acliAcc').value.trim().toUpperCase();
-    try {
-      const d = await api(`/api/acli/${encodeURIComponent(accId)}`);
-      document.getElementById('acliBal').value = d.account.balance.toFixed(2);
-      const infoBox = document.getElementById('ledgerInfoBox');
-      infoBox.style.display = 'block';
-      infoBox.innerHTML = `<b>${d.account.account_id}</b> — ${d.account.holder_name} — ${d.account.address || '-'} — Interest ${d.account.interest_rate || 0}%`;
-      const tbody = document.getElementById('ledgerPageTbody');
-      tbody.innerHTML = '';
-      if (!d.entries.length) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:20px;">No entries</td></tr>';
-      } else {
-        d.entries.forEach(e => {
-          const tr = document.createElement('tr');
-          tr.innerHTML = `<td><b>${e.tran_id}</b></td><td>${e.tran_date}</td><td>${e.particulars}</td>
-            <td><span class="badge ${e.dr_cr === 'CR' ? 'green' : 'blue'}">${e.dr_cr}</span></td>
-            <td class="num">${e.amount.toLocaleString(undefined, {minimumFractionDigits:2})}</td>
-            <td class="num">${e.running_bal.toLocaleString(undefined, {minimumFractionDigits:2})}</td>
-            <td>${e.posted_by}</td>`;
-          tbody.appendChild(tr);
-        });
-      }
-    } catch (e) { setStatus(e.message, true); }
-  }
-
-  function printLedgerStatement() {
-    const accId = document.getElementById('acliAcc').value.trim().toUpperCase();
-    if (!accId) { setStatus('Enter account ID first.', true); return; }
-    printStatement(accId);
+    const q = document.getElementById('acliAcc').value.trim();
+    if (!q) { setStatus('Enter Account ID or Name', true); return; }
+    // First search by ID or name
+    const s = await api('/api/search-accounts?q=' + encodeURIComponent(q));
+    if (!s.accounts.length) { setStatus('No matching accounts found', true); return; }
+    if (s.accounts.length > 1 && !/^\d{10,}$/.test(q)) {
+      // Show selectable list
+      const listDiv = document.getElementById('acliSearchList');
+      listDiv.innerHTML = s.accounts.map(a => `<div style="padding:4px 8px;border-bottom:1px solid #eee;cursor:pointer;" onclick="document.getElementById('acliAcc').value='${a.account_id}';fetchLedgerPage()"><b>${a.account_id}</b> — ${a.holder_name} — Balance NPR ${a.balance.toFixed(2)}</div>`).join('');
+      return;
+    }
+    document.getElementById('acliSearchList').innerHTML = '';
+    const accId = s.accounts[0].account_id;
+    document.getElementById('acliAcc').value = accId;
+    const d = await api('/api/acli/' + encodeURIComponent(accId));
+    document.getElementById('ledgerInfoBox').style.display = 'block';
+    document.getElementById('ledgerInfoBox').innerHTML = `<b>${d.account.account_id}</b> — ${d.account.holder_name} — Address: ${d.account.address||'-'} — Interest: ${d.account.interest_rate||0}% — Balance: NPR ${d.account.balance.toFixed(2)}`;
+    document.getElementById('ledgerPageTbody').innerHTML = d.entries.map(e => `<tr><td>${e.tran_id}</td><td>${e.tran_date}</td><td>${e.particulars}</td><td>${e.dr_cr}</td><td class="num">${e.amount.toFixed(2)}</td><td class="num">${e.running_bal.toFixed(2)}</td></tr>`).join('');
+    setStatus(`Ledger loaded for ${accId}`);
   }
 
   // ========== TRANSACTION PAGES ==========
   function renderDepositPage() {
-    contentArea.innerHTML = `
-      <div class="bc-page-header">
-        <h2>Cash Deposit</h2>
-        <div class="actions">
-          <button class="bc-btn primary" onclick="submitDeposit()">💾 Post Deposit</button>
-          <button class="bc-btn" onclick="showPage('roleCenter')">← Back</button>
-        </div>
-      </div>
-      <div class="bc-card">
-        <h3>Deposit Details — CR Customer Account / DR Cash Vault</h3>
-        <div class="bc-form-grid">
-          <div class="label">Account ID / Name:</div><input id="depAcc" class="upper" placeholder="ID or Name">
-          <div class="label">Amount (NPR):</div><input type="number" id="depAmount" value="5000.00" step="0.01">
-          <div class="label">Particulars:</div><input id="depPart" class="upper" value="CASH DEPOSIT" style="grid-column:span 3;">
-        </div>
-        <div style="margin-top:12px;display:flex;gap:8px;">
-          <button class="bc-btn" onclick="searchAndFill('depAcc')">🔍 Search Account</button>
-          <button class="bc-btn" onclick="lookupAccountInfo('depAcc', 'depInfoBox')">ℹ️ Lookup</button>
-        </div>
-      </div>
-      <div class="bc-card" id="depInfoBox" style="display:none;"></div>
-    `;
+    contentArea.innerHTML = `<div class="bc-page-header"><h2>Cash Deposit (CR Customer / DR Vault)</h2></div>
+      <div class="bc-card"><div class="bc-form-grid">
+        <div>Account ID / Name</div><input id="depAcc" placeholder="ID or Name">
+        <div>Amount (NPR)</div><input id="depAmount" type="number" value="5000.00">
+        <div>Particulars</div><input id="depPart" value="CASH DEPOSIT" style="grid-column:span 3;">
+      </div><div style="margin-top:10px;"><button class="bc-btn primary" onclick="submitDeposit()">💾 Post Deposit</button></div></div>`;
   }
-
   async function submitDeposit() {
-    const account_id = document.getElementById('depAcc').value.trim().toUpperCase();
-    const amount = parseFloat(document.getElementById('depAmount').value);
-    const particulars = document.getElementById('depPart').value.trim().toUpperCase();
+    let acc = document.getElementById('depAcc').value.trim().toUpperCase();
+    if (!/^\d{10,}$/.test(acc)) {
+      const s = await api('/api/search-accounts?q=' + encodeURIComponent(acc));
+      if (s.accounts.length) acc = s.accounts[0].account_id;
+    }
     try {
-      const d = await api('/api/deposit', { method: 'POST', body: JSON.stringify({ account_id, amount, particulars }) });
-      setStatus(d.message);
-      lookupAccountInfo('depAcc', 'depInfoBox');
-    } catch (e) { setStatus(e.message, true); }
+      const d = await api('/api/deposit', { method:'POST', body: JSON.stringify({ account_id:acc, amount:parseFloat(document.getElementById('depAmount').value), particulars:document.getElementById('depPart').value.toUpperCase() }) });
+      setStatus(d.message); await refreshCashChip();
+    } catch(e){ setStatus(e.message, true); }
   }
 
   function renderWithdrawPage() {
-    contentArea.innerHTML = `
-      <div class="bc-page-header">
-        <h2>Cash Withdrawal</h2>
-        <div class="actions">
-          <button class="bc-btn primary" onclick="submitWithdraw()">💾 Post Withdrawal</button>
-          <button class="bc-btn" onclick="showPage('roleCenter')">← Back</button>
-        </div>
-      </div>
-      <div class="bc-card">
-        <h3>Withdrawal Details — DR Customer Account / CR Cash Vault</h3>
-        <div class="bc-form-grid">
-          <div class="label">Account ID / Name:</div><input id="wdrAcc" class="upper" placeholder="ID or Name">
-          <div class="label">Amount (NPR):</div><input type="number" id="wdrAmount" value="2000.00" step="0.01">
-          <div class="label">Particulars:</div><input id="wdrPart" class="upper" value="CASH WITHDRAWAL" style="grid-column:span 3;">
-        </div>
-        <div style="margin-top:12px;display:flex;gap:8px;">
-          <button class="bc-btn" onclick="searchAndFill('wdrAcc')">🔍 Search Account</button>
-          <button class="bc-btn" onclick="lookupAccountInfo('wdrAcc', 'wdrInfoBox')">ℹ️ Lookup</button>
-        </div>
-      </div>
-      <div class="bc-card" id="wdrInfoBox" style="display:none;"></div>
-    `;
+    contentArea.innerHTML = `<div class="bc-page-header"><h2>Cash Withdrawal (DR Customer / CR Vault)</h2></div>
+      <div class="bc-card"><div class="bc-form-grid">
+        <div>Account ID / Name</div><input id="wdrAcc" placeholder="ID or Name">
+        <div>Amount (NPR)</div><input id="wdrAmount" type="number" value="2000.00">
+        <div>Particulars</div><input id="wdrPart" value="CASH WITHDRAWAL" style="grid-column:span 3;">
+      </div><div style="margin-top:10px;"><button class="bc-btn primary" onclick="submitWithdraw()">💾 Post Withdrawal</button></div></div>`;
   }
-
   async function submitWithdraw() {
-    const account_id = document.getElementById('wdrAcc').value.trim().toUpperCase();
-    const amount = parseFloat(document.getElementById('wdrAmount').value);
-    const particulars = document.getElementById('wdrPart').value.trim().toUpperCase();
+    let acc = document.getElementById('wdrAcc').value.trim().toUpperCase();
+    if (!/^\d{10,}$/.test(acc)) {
+      const s = await api('/api/search-accounts?q=' + encodeURIComponent(acc));
+      if (s.accounts.length) acc = s.accounts[0].account_id;
+    }
     try {
-      const d = await api('/api/withdraw', { method: 'POST', body: JSON.stringify({ account_id, amount, particulars }) });
-      setStatus(d.message);
-      lookupAccountInfo('wdrAcc', 'wdrInfoBox');
-    } catch (e) { setStatus(e.message, true); }
+      const d = await api('/api/withdraw', { method:'POST', body: JSON.stringify({ account_id:acc, amount:parseFloat(document.getElementById('wdrAmount').value), particulars:document.getElementById('wdrPart').value.toUpperCase() }) });
+      setStatus(d.message); await refreshCashChip();
+    } catch(e){ setStatus(e.message, true); }
   }
 
   function renderTransferPage() {
-    contentArea.innerHTML = `
-      <div class="bc-page-header">
-        <h2>Fund Transfer</h2>
-        <div class="actions">
-          <button class="bc-btn primary" onclick="submitTransfer()">💾 Post Transfer</button>
-          <button class="bc-btn" onclick="showPage('roleCenter')">← Back</button>
-        </div>
-      </div>
-      <div class="bc-card">
-        <h3>Transfer Details</h3>
-        <div class="bc-form-grid">
-          <div class="label">From Account (Debit):</div><input id="tmDrAcc" class="upper" placeholder="ID or Name">
-          <div class="label">To Account (Credit):</div><input id="tmCrAcc" class="upper" placeholder="ID or Name">
-          <div class="label">Amount (NPR):</div><input type="number" id="tmAmount" value="1000.00" step="0.01">
-          <div class="label">Particulars:</div><input id="tmPart" class="upper" value="FUND TRANSFER">
-        </div>
-        <div style="margin-top:12px;display:flex;gap:8px;">
-          <button class="bc-btn" onclick="searchAndFill('tmDrAcc')">🔍 Search From</button>
-          <button class="bc-btn" onclick="searchAndFill('tmCrAcc')">🔍 Search To</button>
-        </div>
-      </div>
-    `;
+    contentArea.innerHTML = `<div class="bc-page-header"><h2>Fund Transfer</h2></div>
+      <div class="bc-card"><div class="bc-form-grid">
+        <div>From (DR)</div><input id="tmDrAcc" placeholder="ID or Name">
+        <div>To (CR)</div><input id="tmCrAcc" placeholder="ID or Name">
+        <div>Amount</div><input id="tmAmount" type="number" value="1000.00">
+        <div>Particulars</div><input id="tmPart" value="FUND TRANSFER">
+      </div><div style="margin-top:10px;"><button class="bc-btn primary" onclick="submitTransfer()">💾 Post Transfer</button></div></div>`;
   }
-
   async function submitTransfer() {
-    const dr_acc = document.getElementById('tmDrAcc').value.trim().toUpperCase();
-    const cr_acc = document.getElementById('tmCrAcc').value.trim().toUpperCase();
-    const amount = parseFloat(document.getElementById('tmAmount').value);
-    const particulars = document.getElementById('tmPart').value.trim().toUpperCase();
+    let dr = document.getElementById('tmDrAcc').value.trim().toUpperCase();
+    let cr = document.getElementById('tmCrAcc').value.trim().toUpperCase();
+    if (!/^\d{10,}$/.test(dr)) { const s = await api('/api/search-accounts?q='+encodeURIComponent(dr)); if(s.accounts.length) dr = s.accounts[0].account_id; }
+    if (!/^\d{10,}$/.test(cr)) { const s = await api('/api/search-accounts?q='+encodeURIComponent(cr)); if(s.accounts.length) cr = s.accounts[0].account_id; }
     try {
-      const d = await api('/api/tm', { method: 'POST', body: JSON.stringify({ dr_acc, cr_acc, amount, particulars }) });
+      const d = await api('/api/tm', { method:'POST', body: JSON.stringify({ dr_acc:dr, cr_acc:cr, amount:parseFloat(document.getElementById('tmAmount').value), particulars:document.getElementById('tmPart').value.toUpperCase() }) });
       setStatus(d.message);
-    } catch (e) { setStatus(e.message, true); }
+    } catch(e){ setStatus(e.message, true); }
   }
 
-  async function searchAndFill(inputId) {
-    const q = document.getElementById(inputId).value.trim();
-    if (!q) { setStatus('Enter account ID or name to search', true); return; }
-    try {
-      const d = await api(`/api/search-accounts?q=${encodeURIComponent(q)}`);
-      if (!d.accounts.length) { setStatus('No matching accounts found', true); return; }
-      if (d.accounts.length === 1) {
-        document.getElementById(inputId).value = d.accounts[0].account_id;
-        setStatus(`Selected ${d.accounts[0].account_id} — ${d.accounts[0].holder_name}`);
-        return;
-      }
-      const list = d.accounts.map((a, i) => `${i+1}. ${a.account_id} — ${a.holder_name} (NPR ${a.balance.toFixed(2)})`).join('\n');
-      const pick = prompt(`Multiple matches:\n${list}\n\nEnter number to select:`);
-      if (pick && !isNaN(pick)) {
-        const idx = parseInt(pick) - 1;
-        if (d.accounts[idx]) {
-          document.getElementById(inputId).value = d.accounts[idx].account_id;
-          setStatus(`Selected ${d.accounts[idx].account_id} — ${d.accounts[idx].holder_name}`);
-        }
-      }
-    } catch (e) { setStatus(e.message, true); }
+  // ========== OPEN ACCOUNT ==========
+  function renderOpenAccount() {
+    contentArea.innerHTML = `<div class="bc-page-header"><h2>Open Account</h2></div>
+      <div class="bc-card"><div class="bc-form-grid">
+        <div>SOL ID</div><input id="oaacSol" value="100001" maxlength="6">
+        <div>Scheme Code</div><input id="oaacSchm" value="5012" maxlength="4">
+        <div>Holder Name</div><input id="oaacName" placeholder="Name">
+        <div>Address</div><input id="oaacAddress" placeholder="Address">
+        <div>Account Type</div><select id="oaacType"><option>SAVINGS</option><option>CURRENT</option><option>LOAN</option></select>
+        <div>Interest Rate (%)</div><input id="oaacRate" type="number" value="4.5">
+      </div><div style="margin-top:10px;"><button class="bc-btn primary" onclick="submitOpenAccount()">💾 Create Account</button></div></div>`;
   }
-
-  async function lookupAccountInfo(inputId, infoId) {
-    const accId = document.getElementById(inputId).value.trim().toUpperCase();
-    if (!accId) return;
+  async function submitOpenAccount() {
     try {
-      const d = await api(`/api/account/${encodeURIComponent(accId)}`);
-      const a = d.account;
-      const box = document.getElementById(infoId);
-      box.style.display = 'block';
-      box.innerHTML = `
-        <h3>Account Information</h3>
-        <div style="display:flex;gap:24px;font-size:13px;flex-wrap:wrap;">
-          <span><b>Account:</b> ${a.account_id}</span>
-          <span><b>Holder:</b> ${a.holder_name}</span>
-          <span><b>Address:</b> ${a.address || '-'}</span>
-          <span><b>Type:</b> ${a.account_type}</span>
-          <span><b>DR Balance:</b> NPR ${d.dr_balance.toFixed(2)}</span>
-          <span><b>CR Balance:</b> NPR ${d.cr_balance.toFixed(2)}</span>
-          <span><b>Net:</b> NPR ${d.net_movement.toFixed(2)}</span>
-        </div>
-      `;
-    } catch (e) { setStatus(e.message, true); }
+      const d = await api('/api/oaac', { method:'POST', body: JSON.stringify({
+        holder_name:document.getElementById('oaacName').value.toUpperCase(),
+        address:document.getElementById('oaacAddress').value.toUpperCase(),
+        sol_id:document.getElementById('oaacSol').value.trim(),
+        scheme_code:document.getElementById('oaacSchm').value.toUpperCase(),
+        account_type:document.getElementById('oaacType').value,
+        interest_rate:parseFloat(document.getElementById('oaacRate').value)||4.5
+      })});
+      setStatus(d.message);
+    } catch(e){ setStatus(e.message, true); }
   }
 
   // ========== APPROVALS ==========
   async function renderApprovalsPage() {
-    contentArea.innerHTML = `
-      <div class="bc-page-header">
-        <h2>Approval Entries</h2>
-        <div class="actions"><button class="bc-btn" onclick="renderApprovalsPage()">🔄 Refresh</button></div>
-      </div>
-      <div class="bc-card">
-        <table class="bc-table">
-          <thead><tr><th>ID</th><th>Type</th><th>Requested By</th><th>Requested At</th><th>Status</th><th>Actions</th></tr></thead>
-          <tbody id="approvalsTbody"></tbody>
-        </table>
-      </div>
-    `;
-    try {
-      const d = await api('/api/approvals');
-      const tbody = document.getElementById('approvalsTbody');
-      tbody.innerHTML = '';
-      if (!d.approvals.length) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;">No pending approvals</td></tr>';
-        return;
-      }
-      d.approvals.forEach(a => {
-        const tr = document.createElement('tr');
-        const actions = a.status === 'PENDING'
-          ? `<button class="bc-btn success" onclick="approveAction(${a.id}, 'APPROVE')">✅ Approve</button>
-             <button class="bc-btn danger" onclick="approveAction(${a.id}, 'REJECT')">❌ Reject</button>`
-          : `<span style="color:#605E5C;">${a.status} by ${a.reviewed_by || '-'}</span>`;
-        tr.innerHTML = `<td>${a.id}</td><td>${a.type}</td><td>${a.requested_by}</td><td>${a.requested_at}</td>
-          <td><span class="badge ${a.status === 'PENDING' ? 'yellow' : a.status === 'APPROVED' ? 'green' : 'red'}">${a.status}</span></td>
-          <td>${actions}</td>`;
-        tbody.appendChild(tr);
-      });
-    } catch (e) { setStatus(e.message, true); }
+    const d = await api('/api/approvals');
+    contentArea.innerHTML = `<div class="bc-page-header"><h2>Approvals</h2></div>
+      <div class="bc-card"><table class="bc-table"><thead><tr><th>ID</th><th>Type</th><th>By</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>${d.approvals.map(a=>`<tr><td>${a.id}</td><td>${a.type}</td><td>${a.requested_by}</td><td>${a.status}</td><td>${a.status==='PENDING'?`<button class="bc-btn success small" onclick="approveAction(${a.id},'APPROVE')">Approve</button> <button class="bc-btn danger small" onclick="approveAction(${a.id},'REJECT')">Reject</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
   }
-
   async function approveAction(id, action) {
-    try {
-      const d = await api('/api/approvals/action', { method: 'POST', body: JSON.stringify({ approval_id: id, action, note: '' }) });
-      setStatus(d.message);
-      renderApprovalsPage();
-    } catch (e) { setStatus(e.message, true); }
+    const d = await api('/api/approvals/action', { method:'POST', body: JSON.stringify({ approval_id:id, action, note:'' }) });
+    setStatus(d.message); renderApprovalsPage();
   }
 
   // ========== TRIAL BALANCE ==========
   async function renderTrialBalancePage() {
-    contentArea.innerHTML = `<div class="bc-page-header"><h2>Trial Balance</h2><div class="actions"><button class="bc-btn" onclick="renderTrialBalancePage()">🔄 Refresh</button></div></div><div id="tbContent">Loading...</div>`;
-    try {
-      const d = await api('/api/trial-balance');
-      document.getElementById('tbContent').innerHTML = `
-        <div class="bc-card">
-          <div style="display:flex;gap:24px;margin-bottom:16px;font-size:14px;flex-wrap:wrap;">
-            <span><b>Total Debit:</b> NPR ${d.total_debit.toLocaleString(undefined, {minimumFractionDigits:2})}</span>
-            <span><b>Total Credit:</b> NPR ${d.total_credit.toLocaleString(undefined, {minimumFractionDigits:2})}</span>
-            <span><b>Total Balance:</b> NPR ${d.total_balance.toLocaleString(undefined, {minimumFractionDigits:2})}</span>
-          </div>
-          <table class="bc-table">
-            <thead><tr><th>Account</th><th>Holder</th><th>Type</th><th>SOL</th><th>Scheme</th><th class="num">Balance</th></tr></thead>
-            <tbody>
-              ${d.accounts.map(a => `<tr><td><b>${a.account_id}</b></td><td>${a.holder_name}</td><td>${a.account_type}</td>
-                <td>${a.sol_id}</td><td>${a.scheme_code}</td><td class="num">${a.balance.toLocaleString(undefined, {minimumFractionDigits:2})}</td></tr>`).join('')}
-            </tbody>
-          </table>
-        </div>
-      `;
-    } catch (e) { setStatus(e.message, true); }
+    const d = await api('/api/trial-balance');
+    contentArea.innerHTML = `<div class="bc-page-header"><h2>Trial Balance</h2></div>
+      <div class="bc-card"><b>Total DR:</b> NPR ${d.total_debit.toLocaleString()} | <b>Total CR:</b> NPR ${d.total_credit.toLocaleString()}
+      <table class="bc-table" style="margin-top:8px;"><thead><tr><th>Account</th><th>Holder</th><th>Type</th><th class="num">Balance</th></tr></thead>
+      <tbody>${d.accounts.map(a=>`<tr><td>${a.account_id}</td><td>${a.holder_name}</td><td>${a.account_type}</td><td class="num">${a.balance.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`;
   }
 
-  // ========== INCOME STATEMENT ==========
-  async function renderIncomeStatementPage() {
-    contentArea.innerHTML = `<div class="bc-page-header"><h2>Income Statement</h2></div><div id="isContent">Loading...</div>`;
-    try {
-      const d = await api('/api/income-statement');
-      document.getElementById('isContent').innerHTML = `
-        <div class="bc-tiles">
-          <div class="bc-tile success"><div class="label">Total Deposits</div><div class="value">NPR ${d.total_deposits.toLocaleString()}</div></div>
-          <div class="bc-tile danger"><div class="label">Cash Vault</div><div class="value">NPR ${d.total_cash.toLocaleString()}</div></div>
-          <div class="bc-tile"><div class="label">Reconciliation</div><div class="value">NPR ${d.total_recon.toLocaleString()}</div></div>
-          <div class="bc-tile warning"><div class="label">NRB Account</div><div class="value">NPR ${d.total_nrb.toLocaleString()}</div></div>
-          <div class="bc-tile"><div class="label">Loans</div><div class="value">NPR ${d.total_loans.toLocaleString()}</div></div>
-          <div class="bc-tile"><div class="label">Pending Approvals</div><div class="value">${d.pending_approvals}</div></div>
-        </div>
-      `;
-    } catch (e) { setStatus(e.message, true); }
-  }
-
-  // ========== DAILY REPORT ==========
-  async function renderDailyReportPage() {
-    contentArea.innerHTML = `<div class="bc-page-header"><h2>Daily Transaction Report</h2></div><div id="drContent">Loading...</div>`;
-    try {
-      const d = await api('/api/daily-report');
-      document.getElementById('drContent').innerHTML = `
-        <div class="bc-card">
-          <h3>Date: ${d.date}</h3>
-          <table class="bc-table">
-            <thead><tr><th>Document No.</th><th>Account</th><th>Particulars</th><th>DR/CR</th><th class="num">Amount</th><th>Posted By</th></tr></thead>
-            <tbody>
-              ${d.transactions.length ? d.transactions.map(t => `
-                <tr><td><b>${t.tran_id}</b></td><td>${t.account_id}</td><td>${t.particulars}</td>
-                <td><span class="badge ${t.dr_cr === 'CR' ? 'green' : 'blue'}">${t.dr_cr}</span></td>
-                <td class="num">${t.amount.toLocaleString(undefined, {minimumFractionDigits:2})}</td>
-                <td>${t.posted_by}</td></tr>
-              `).join('') : '<tr><td colspan="6" style="text-align:center;padding:20px;">No transactions today</td></tr>'}
-            </tbody>
-          </table>
-        </div>
-      `;
-    } catch (e) { setStatus(e.message, true); }
-  }
-
-  // ========== AUDIT LOG ==========
-  async function renderAuditLogPage() {
-    contentArea.innerHTML = `<div class="bc-page-header"><h2>Audit Log</h2></div><div id="alContent">Loading...</div>`;
-    try {
-      const d = await api('/api/audit-log');
-      document.getElementById('alContent').innerHTML = `
-        <div class="bc-card">
-          <table class="bc-table">
-            <thead><tr><th>ID</th><th>Action</th><th>Details</th><th>Performed By</th><th>Performed At</th></tr></thead>
-            <tbody>
-              ${d.logs.length ? d.logs.map(l => `
-                <tr><td>${l.id}</td><td><b>${l.action}</b></td><td>${l.details || '-'}</td>
-                <td>${l.performed_by}</td><td>${l.performed_at}</td></tr>
-              `).join('') : '<tr><td colspan="5" style="text-align:center;padding:20px;">No audit entries</td></tr>'}
-            </tbody>
-          </table>
-        </div>
-      `;
-    } catch (e) { setStatus(e.message, true); }
-  }
-
-  // ========== USERS ==========
+  // ========== USERS (ALL COLUMNS EDITABLE) ==========
   async function renderUsersPage() {
-    contentArea.innerHTML = `
-      <div class="bc-page-header">
-        <h2>Users</h2>
-        <div class="actions">
-          <button class="bc-btn primary" onclick="showNewUserForm()">➕ New User</button>
-          <button class="bc-btn" onclick="renderUsersPage()">🔄 Refresh</button>
-        </div>
-      </div>
-      <div id="newUserFormCard" class="bc-card hidden">
-        <h3>New User</h3>
-        <div class="bc-form-grid">
-          <div class="label">User ID:</div><input id="usrId" class="upper" value="TELLER03">
-          <div class="label">Password:</div><input id="usrPass" value="pass123">
-          <div class="label">SOL ID:</div><input id="usrSol" class="upper" value="100001" maxlength="6">
-          <div class="label">Role:</div>
-          <select id="usrRole">
-            <option value="MAKER">MAKER (Teller)</option>
-            <option value="CHECKER">CHECKER (Manager)</option>
-            <option value="ADMIN">ADMIN</option>
-            <option value="OPUSER">OPUSER (Super Admin)</option>
-          </select>
-          <div class="label">Full Name:</div><input id="usrFull" class="upper" value="NEW STAFF">
-          <div class="label">Txn Limit (NPR):</div><input type="number" id="usrLimit" value="50000">
-          <div class="label">Approval Limit:</div><input type="number" id="usrAppLimit" value="50000">
-          <div class="label">Status:</div>
-          <select id="usrStatus"><option value="ACTIVE">ACTIVE</option><option value="LOCKED">LOCKED</option></select>
-        </div>
-        <div style="margin-top:12px;display:flex;gap:8px;">
-          <button class="bc-btn primary" onclick="submitCreateUser()">💾 Create User</button>
-          <button class="bc-btn" onclick="document.getElementById('newUserFormCard').classList.add('hidden')">Cancel</button>
-        </div>
-      </div>
-      <div class="bc-card">
-        <table class="bc-table">
-          <thead><tr><th>User ID</th><th>Full Name</th><th>SOL</th><th>Branch</th><th>Role</th><th class="num">Txn Limit</th><th class="num">Approval Limit</th><th>Status</th><th>Actions</th></tr></thead>
-          <tbody id="usersTbody"></tbody>
-        </table>
-      </div>
-    `;
-    try {
-      const d = await api('/api/users');
-      allUsersCache = d.users;
-      const tbody = document.getElementById('usersTbody');
-      tbody.innerHTML = '';
-      d.users.forEach(u => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `<td><b>${u.user_id}</b></td><td>${u.full_name || '-'}</td><td>${u.sol_id}</td>
-          <td>${u.branch_name}</td><td><span class="badge blue">${u.role}</span></td>
-          <td class="num">${u.txn_limit.toLocaleString()}</td>
-          <td class="num">${u.approval_limit.toLocaleString()}</td>
-          <td><span class="badge ${u.status === 'ACTIVE' ? 'green' : 'red'}">${u.status}</span></td>
-          <td><button class="bc-btn small" onclick="editUser('${u.user_id}')">✏️ Edit</button></td>`;
-        tbody.appendChild(tr);
-      });
-    } catch (e) { setStatus(e.message, true); }
+    const d = await api('/api/users');
+    allUsersCache = d.users;
+    contentArea.innerHTML = `<div class="bc-page-header"><h2>Users — Editable</h2></div>
+      <div class="bc-card"><table class="bc-table"><thead><tr>
+        <th>User ID</th><th>Full Name</th><th>SOL</th><th>Branch</th><th>Role</th><th class="num">Txn Limit</th><th class="num">Approval Limit</th><th>Status</th><th>Edit</th>
+      </tr></thead><tbody id="usersTbody"></tbody></table></div>`;
+    renderUsersEditableRows();
   }
-
-  function showNewUserForm() { document.getElementById('newUserFormCard').classList.toggle('hidden'); }
-
-  async function submitCreateUser() {
+  function renderUsersEditableRows() {
+    document.getElementById('usersTbody').innerHTML = allUsersCache.map(u => `
+      <tr data-uid="${u.user_id}">
+        <td><input class="u-full" value="${u.user_id}" readonly style="width:90px;"></td>
+        <td><input class="u-name" value="${u.full_name||''}" style="width:140px;"></td>
+        <td><input class="u-sol" value="${u.sol_id}" style="width:70px;"></td>
+        <td><input class="u-branch" value="${u.branch_name||''}" style="width:150px;"></td>
+        <td><select class="u-role"><option ${u.role==='OPUSER'?'selected':''}>OPUSER</option><option ${u.role==='ADMIN'?'selected':''}>ADMIN</option><option ${u.role==='MAKER'?'selected':''}>MAKER</option><option ${u.role==='CHECKER'?'selected':''}>CHECKER</option></select></td>
+        <td><input class="u-limit" type="number" value="${u.txn_limit}" style="width:90px;"></td>
+        <td><input class="u-alimit" type="number" value="${u.approval_limit}" style="width:90px;"></td>
+        <td><select class="u-status"><option ${u.status==='ACTIVE'?'selected':''}>ACTIVE</option><option ${u.status==='LOCKED'?'selected':''}>LOCKED</option></select></td>
+        <td><button class="bc-btn primary small" onclick="saveUserRow('${u.user_id}')">Save</button></td>
+      </tr>`).join('');
+  }
+  async function saveUserRow(uid) {
+    const tr = document.querySelector(`tr[data-uid="${uid}"]`);
     try {
-      const d = await api('/api/users', {
-        method: 'POST',
-        body: JSON.stringify({
-          user_id: document.getElementById('usrId').value.trim().toUpperCase(),
-          password: document.getElementById('usrPass').value,
-          sol_id: document.getElementById('usrSol').value.trim(),
-          role: document.getElementById('usrRole').value,
-          full_name: document.getElementById('usrFull').value.trim().toUpperCase(),
-          txn_limit: parseFloat(document.getElementById('usrLimit').value) || 50000,
-          approval_limit: parseFloat(document.getElementById('usrAppLimit').value) || 50000,
-          status: document.getElementById('usrStatus').value
-        })
-      });
+      const d = await api('/api/update-user', { method:'POST', body: JSON.stringify({
+        target_user: uid,
+        full_name: tr.querySelector('.u-name').value.toUpperCase(),
+        sol_id: tr.querySelector('.u-sol').value.trim(),
+        branch_name: tr.querySelector('.u-branch').value.toUpperCase(),
+        role: tr.querySelector('.u-role').value,
+        txn_limit: parseFloat(tr.querySelector('.u-limit').value),
+        approval_limit: parseFloat(tr.querySelector('.u-alimit').value),
+        status: tr.querySelector('.u-status').value
+      })});
       setStatus(d.message);
-      renderUsersPage();
-    } catch (e) { setStatus(e.message, true); }
+    } catch(e){ setStatus(e.message, true); }
   }
 
-  async function editUser(userId) {
-    const u = allUsersCache.find(x => x.user_id === userId);
-    if (!u) return;
-    const newFull = prompt('Full Name:', u.full_name);
-    if (newFull === null) return;
-    const newLimit = prompt('Txn Limit (NPR):', u.txn_limit);
-    if (newLimit === null) return;
-    const newApprovalLimit = prompt('Approval Limit (NPR):', u.approval_limit);
-    if (newApprovalLimit === null) return;
-    try {
-      const d = await api('/api/update-user', {
-        method: 'POST',
-        body: JSON.stringify({
-          target_user: userId,
-          full_name: newFull.toUpperCase(),
-          txn_limit: parseFloat(newLimit),
-          approval_limit: parseFloat(newApprovalLimit)
-        })
-      });
-      setStatus(d.message);
-      renderUsersPage();
-    } catch (e) { setStatus(e.message, true); }
-  }
-
-  // ========== BRANCHES ==========
+  // ========== BRANCHES / SOL (ALL COLUMNS EDITABLE) ==========
   async function renderBranchesPage() {
-    contentArea.innerHTML = `
-      <div class="bc-page-header"><h2>Branches / SOL</h2><div class="actions"><button class="bc-btn" onclick="renderBranchesPage()">🔄 Refresh</button></div></div>
-      <div class="bc-card">
-        <h3>New Branch</h3>
-        <div class="bc-form-grid">
-          <div class="label">SOL ID (6 digits):</div><input id="brSol" class="upper" value="100003" maxlength="6">
-          <div class="label">Branch Name:</div><input id="brName" class="upper" value="LALITPUR BRANCH">
-          <div class="label">Address:</div><input id="brAddr" class="upper" value="LALITPUR, NEPAL">
-        </div>
-        <div style="margin-top:12px;"><button class="bc-btn primary" onclick="submitCreateBranch()">💾 Create Branch</button></div>
-      </div>
-      <div class="bc-card">
-        <table class="bc-table">
-          <thead><tr><th>SOL ID</th><th>Branch Name</th><th>Address</th></tr></thead>
-          <tbody id="branchesTbody"></tbody>
-        </table>
-      </div>
-    `;
-    try {
-      const d = await api('/api/branches');
-      const tbody = document.getElementById('branchesTbody');
-      tbody.innerHTML = '';
-      d.branches.forEach(b => {
-        tbody.innerHTML += `<tr><td><b>${b.sol_id}</b></td><td>${b.branch_name}</td><td>${b.address || '-'}</td></tr>`;
-      });
-    } catch (e) { setStatus(e.message, true); }
+    const d = await api('/api/branches');
+    allBranchesCache = d.branches;
+    contentArea.innerHTML = `<div class="bc-page-header"><h2>Branches / SOL — Editable</h2></div>
+      <div class="bc-card"><table class="bc-table"><thead><tr>
+        <th>SOL ID</th><th>Branch Name</th><th>Address</th><th>Save</th>
+      </tr></thead><tbody id="brTbody"></tbody></table></div>`;
+    document.getElementById('brTbody').innerHTML = d.branches.map(b => `
+      <tr data-sol="${b.sol_id}">
+        <td><input class="b-sol" value="${b.sol_id}" style="width:80px;"></td>
+        <td><input class="b-name" value="${b.branch_name}" style="width:220px;"></td>
+        <td><input class="b-addr" value="${b.address||''}" style="width:260px;"></td>
+        <td><button class="bc-btn primary small" onclick="saveBranchRow('${b.sol_id}')">Save</button></td>
+      </tr>`).join('');
   }
-
-  async function submitCreateBranch() {
+  async function saveBranchRow(origSol) {
+    const tr = document.querySelector(`tr[data-sol="${origSol}"]`);
     try {
-      const d = await api('/api/branches', {
-        method: 'POST',
-        body: JSON.stringify({
-          sol_id: document.getElementById('brSol').value.trim(),
-          branch_name: document.getElementById('brName').value.trim().toUpperCase(),
-          address: document.getElementById('brAddr').value.trim().toUpperCase()
-        })
-      });
-      setStatus(d.message);
-      renderBranchesPage();
-    } catch (e) { setStatus(e.message, true); }
-  }
-
-  // ========== STANDING INSTRUCTIONS ==========
-  async function renderStandingInstructionsPage() {
-    contentArea.innerHTML = `
-      <div class="bc-page-header"><h2>Standing Instructions</h2></div>
-      <div class="bc-card">
-        <h3>New Standing Instruction</h3>
-        <div class="bc-form-grid">
-          <div class="label">From Account:</div><input id="siFrom" class="upper" placeholder="From account">
-          <div class="label">To Account:</div><input id="siTo" class="upper" placeholder="To account">
-          <div class="label">Amount (NPR):</div><input type="number" id="siAmount" value="1000.00" step="0.01">
-          <div class="label">Frequency:</div>
-          <select id="siFreq"><option value="DAILY">DAILY</option><option value="WEEKLY">WEEKLY</option><option value="MONTHLY">MONTHLY</option></select>
-          <div class="label">Next Date (DD-MM-YYYY):</div><input id="siNext" value="${new Date().toLocaleDateString('en-GB')}">
-        </div>
-        <div style="margin-top:12px;"><button class="bc-btn primary" onclick="submitCreateSI()">💾 Create Instruction</button></div>
-      </div>
-      <div class="bc-card">
-        <h3>Existing Instructions</h3>
-        <table class="bc-table">
-          <thead><tr><th>ID</th><th>From</th><th>To</th><th class="num">Amount</th><th>Frequency</th><th>Next Date</th><th>Status</th></tr></thead>
-          <tbody id="siTbody"></tbody>
-        </table>
-      </div>
-    `;
-    try {
-      const d = await api('/api/standing-instructions');
-      const tbody = document.getElementById('siTbody');
-      tbody.innerHTML = '';
-      d.instructions.forEach(i => {
-        tbody.innerHTML += `<tr><td>${i.id}</td><td>${i.from_account}</td><td>${i.to_account}</td>
-          <td class="num">${i.amount.toLocaleString()}</td><td>${i.frequency}</td><td>${i.next_date}</td><td>${i.status}</td></tr>`;
-      });
-    } catch (e) { setStatus(e.message, true); }
-  }
-
-  async function submitCreateSI() {
-    try {
-      const d = await api('/api/standing-instructions', {
-        method: 'POST',
-        body: JSON.stringify({
-          from_account: document.getElementById('siFrom').value.trim().toUpperCase(),
-          to_account: document.getElementById('siTo').value.trim().toUpperCase(),
-          amount: parseFloat(document.getElementById('siAmount').value),
-          frequency: document.getElementById('siFreq').value,
-          next_date: document.getElementById('siNext').value
-        })
-      });
-      setStatus(d.message);
-      renderStandingInstructionsPage();
-    } catch (e) { setStatus(e.message, true); }
+      const d = await api('/api/update-branch', { method:'POST', body: JSON.stringify({
+        original_sol_id: origSol,
+        sol_id: tr.querySelector('.b-sol').value.trim(),
+        branch_name: tr.querySelector('.b-name').value.toUpperCase(),
+        address: tr.querySelector('.b-addr').value.toUpperCase()
+      })});
+      setStatus(d.message); renderBranchesPage();
+    } catch(e){ setStatus(e.message, true); }
   }
 
   // ========== SUPER ADMIN ==========
-  async function renderSuperAdminPage() {
-    contentArea.innerHTML = `
-      <div class="bc-page-header"><h2>Super Admin Operations</h2></div>
-      <div class="bc-card">
-        <h3>Change Password</h3>
-        <div class="bc-form-grid">
-          <div class="label">Target User:</div><input id="saUser" class="upper" value="TELLER01">
-          <div class="label">New Password:</div><input id="saPass" value="newpass123">
-        </div>
-        <div style="margin-top:12px;"><button class="bc-btn primary" onclick="submitChangePassword()">🔐 Change Password</button></div>
-      </div>
-      <div class="bc-card">
-        <h3>Change Opening Balance</h3>
-        <div class="bc-form-grid">
-          <div class="label">Account ID:</div><input id="saAccId" class="upper" value="100001501200000">
-          <div class="label">New Balance (NPR):</div><input type="number" id="saNewBal" value="100000.00" step="0.01">
-        </div>
-        <div style="margin-top:12px;"><button class="bc-btn primary" onclick="submitOpeningBalance()">💰 Set Balance</button></div>
-      </div>
-      <div class="bc-card">
-        <h3>Delete Account</h3>
-        <div class="bc-form-grid">
-          <div class="label">Account ID:</div><input id="saDelAcc" class="upper" value="100001501200001">
-        </div>
-        <div style="margin-top:12px;"><button class="bc-btn danger" onclick="submitDeleteAccount()">🗑️ Delete Account</button></div>
-      </div>
-    `;
+  function renderSuperAdminPage() {
+    contentArea.innerHTML = `<div class="bc-page-header"><h2>Super Admin Ops</h2></div>
+      <div class="bc-card"><h4>Change Password</h4>
+        <input id="saUser" value="TELLER01" placeholder="User ID"> <input id="saPass" value="newpass123" placeholder="New Password">
+        <button class="bc-btn primary" onclick="changePw()">Change</button></div>
+      <div class="bc-card"><h4>Change Balance</h4>
+        <input id="saAccId" value="100001501200000"> <input id="saNewBal" type="number" value="100000">
+        <button class="bc-btn primary" onclick="changeBal()">Set</button></div>`;
   }
+  async function changePw() { const d = await api('/api/change-password', { method:'POST', body: JSON.stringify({ target_user:document.getElementById('saUser').value.toUpperCase(), new_password:document.getElementById('saPass').value })}); setStatus(d.message); }
+  async function changeBal() { const d = await api('/api/opening-balance', { method:'POST', body: JSON.stringify({ account_id:document.getElementById('saAccId').value.toUpperCase(), new_balance:parseFloat(document.getElementById('saNewBal').value) })}); setStatus(d.message); }
 
-  async function submitChangePassword() {
-    try {
-      const d = await api('/api/change-password', {
-        method: 'POST',
-        body: JSON.stringify({
-          target_user: document.getElementById('saUser').value.trim().toUpperCase(),
-          new_password: document.getElementById('saPass').value
-        })
-      });
-      setStatus(d.message);
-    } catch (e) { setStatus(e.message, true); }
-  }
-
-  async function submitOpeningBalance() {
-    try {
-      const d = await api('/api/opening-balance', {
-        method: 'POST',
-        body: JSON.stringify({
-          account_id: document.getElementById('saAccId').value.trim().toUpperCase(),
-          new_balance: parseFloat(document.getElementById('saNewBal').value)
-        })
-      });
-      setStatus(d.message);
-    } catch (e) { setStatus(e.message, true); }
-  }
-
-  async function submitDeleteAccount() {
-    if (!confirm('Delete this account permanently?')) return;
-    try {
-      const d = await api('/api/delete-account', {
-        method: 'POST',
-        body: JSON.stringify({
-          account_id: document.getElementById('saDelAcc').value.trim().toUpperCase()
-        })
-      });
-      setStatus(d.message);
-    } catch (e) { setStatus(e.message, true); }
-  }
-
-  // ========== GLOBAL SEARCH ==========
-  document.getElementById('globalSearch').addEventListener('input', (e) => {
-    const q = e.target.value.trim().toLowerCase();
-    const resultsDiv = document.getElementById('searchResults');
-    if (!q) { resultsDiv.classList.add('hidden'); return; }
-    const pages = [
-      { name: 'Role Center', page: 'roleCenter', icon: '🏠' },
-      { name: 'Accounts List', page: 'accounts', icon: '👥' },
-      { name: 'Open Account', page: 'openAccount', icon: '➕' },
-      { name: 'Account Ledger', page: 'ledger', icon: '📒' },
-      { name: 'Cash Deposit', page: 'deposit', icon: '💰' },
-      { name: 'Cash Withdrawal', page: 'withdraw', icon: '💸' },
-      { name: 'Fund Transfer', page: 'transfer', icon: '🔁' },
-      { name: 'Approvals', page: 'approvals', icon: '✅' },
-      { name: 'Trial Balance', page: 'trialBalance', icon: '📊' },
-      { name: 'Income Statement', page: 'incomeStatement', icon: '📈' },
-      { name: 'Daily Report', page: 'dailyReport', icon: '📅' },
-      { name: 'Audit Log', page: 'auditLog', icon: '📜' },
-      { name: 'Users', page: 'users', icon: '👤' },
-      { name: 'Branches', page: 'branches', icon: '🏢' },
-      { name: 'Standing Instructions', page: 'standingInstructions', icon: '🔂' },
-      { name: 'Super Admin Ops', page: 'superAdmin', icon: '🔐' }
-    ];
-    const matches = pages.filter(p => p.name.toLowerCase().includes(q));
-    resultsDiv.innerHTML = '';
-    if (matches.length) {
-      matches.forEach(p => {
-        const div = document.createElement('div');
-        div.innerHTML = `${p.icon} ${p.name}`;
-        div.onclick = () => { showPage(p.page); resultsDiv.classList.add('hidden'); e.target.value = ''; };
-        resultsDiv.appendChild(div);
-      });
-      resultsDiv.classList.remove('hidden');
-    } else resultsDiv.classList.add('hidden');
-  });
-
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('.search-wrap')) document.getElementById('searchResults').classList.add('hidden');
-  });
-
-  // ========== COPILOT ==========
   function runCopilot() {
-    const q = document.getElementById('copilotInput').value.trim();
-    if (!q) return;
-    const lower = q.toLowerCase();
-    if (lower.includes('pending') || lower.includes('approval')) {
-      showPage('approvals'); setStatus('Copilot: Opened Approvals page');
-    } else if (lower.includes('trial') || lower.includes('balance report')) {
-      showPage('trialBalance'); setStatus('Copilot: Opened Trial Balance');
-    } else if (lower.includes('role center') || lower.includes('dashboard')) {
-      showPage('roleCenter'); setStatus('Copilot: Opened Role Center');
-    } else if (lower.includes('income')) {
-      showPage('incomeStatement'); setStatus('Copilot: Opened Income Statement');
-    } else if (lower.includes('audit')) {
-      showPage('auditLog'); setStatus('Copilot: Opened Audit Log');
-    } else if (lower.includes('balance of')) {
-      const name = q.replace(/balance of/i, '').trim();
-      if (name) searchAndFillCopilot(name);
-    } else {
-      setStatus('Copilot: Try "balance of RAJU", "pending approvals", "trial balance"');
-    }
+    const q = document.getElementById('copilotInput').value.toLowerCase();
+    if (q.includes('balance of')) {
+      const name = q.replace('balance of','').trim().toUpperCase();
+      api('/api/search-accounts?q='+encodeURIComponent(name)).then(d=>{
+        if(d.accounts.length){ setStatus(`Copilot: ${d.accounts[0].account_id} (${d.accounts[0].holder_name}) Balance NPR ${d.accounts[0].balance.toFixed(2)}`); openAccountCard(d.accounts[0].account_id); }
+      });
+    } else setStatus('Copilot: Try "balance of RAJU"');
     document.getElementById('copilotInput').value = '';
   }
 
-  async function searchAndFillCopilot(name) {
-    try {
-      const d = await api(`/api/search-accounts?q=${encodeURIComponent(name)}`);
-      if (!d.accounts.length) { setStatus(`Copilot: No account found for "${name}"`, true); return; }
-      const a = d.accounts[0];
-      setStatus(`Copilot: ${a.account_id} (${a.holder_name}) — Balance NPR ${a.balance.toFixed(2)}`);
-      openAccountCard(a.account_id);
-    } catch (e) { setStatus(e.message, true); }
-  }
-
-  // ========== KEYBOARD SHORTCUTS ==========
-  document.addEventListener('keydown', (e) => {
-    if (!loginView.classList.contains('hidden') && e.key === 'Enter') { e.preventDefault(); doLogin(); return; }
-    if (cbsView.style.display !== 'flex') return;
-    if ((e.ctrlKey || e.metaKey) && e.key === 'q') { e.preventDefault(); document.getElementById('globalSearch').focus(); }
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-      e.preventDefault();
-      if (currentPage === 'deposit') submitDeposit();
-      else if (currentPage === 'withdraw') submitWithdraw();
-      else if (currentPage === 'transfer') submitTransfer();
-      else if (currentPage === 'openAccount') submitOpenAccount();
-    }
-    if (e.key === 'F5') { e.preventDefault(); showPage(currentPage); }
-  });
-
-  document.querySelectorAll('input.upper').forEach(el => {
-    el.addEventListener('input', () => { el.value = el.value.toUpperCase(); });
-  });
+  document.querySelectorAll('input').forEach(el => el.addEventListener('input', () => { if (el.classList.contains('upper')) el.value = el.value.toUpperCase(); }));
 </script>
 </body>
 </html>
