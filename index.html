@@ -2,160 +2,184 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>nEPCBSnp - Core Banking Solution</title>
+<title>nEPCBSnp — Temenos T24 / Transact Edition</title>
 <style>
-  :root { --bc-primary:#0078D4; --bc-primary-dark:#005A9E; --bc-bg:#F3F2F1; --bc-surface:#FFF; --bc-border:#EDEBE9; --bc-text:#323130; --bc-text-secondary:#605E5C; --bc-success:#107C10; --bc-warning:#FFB900; --bc-danger:#D13438; --bc-selected:#EFF6FC; }
-  * { box-sizing:border-box; font-family:"Segoe UI",Arial,sans-serif; font-size:14px; }
-  body { margin:0; background:var(--bc-bg); color:var(--bc-text); user-select:text; }
-  #loginView { display:flex; justify-content:center; align-items:center; height:100vh; background:linear-gradient(135deg,#0078D4,#005A9E); }
-  .bc-login-card { width:420px; background:#fff; border-radius:8px; box-shadow:0 8px 32px rgba(0,0,0,.25); padding:36px; }
-  .brand { font-size:28px; font-weight:700; color:var(--bc-primary); text-align:center; }
-  .sub { font-size:12px; color:var(--bc-text-secondary); text-align:center; margin-top:4px; }
-  .bc-login-field { margin-bottom:14px; }
-  .bc-login-field label { display:block; font-size:12px; font-weight:600; color:var(--bc-text-secondary); margin-bottom:4px; }
-  .bc-login-field input,.bc-login-field select { width:100%; height:36px; border:1px solid #8A8886; border-radius:4px; padding:0 10px; }
-  .bc-btn-primary { width:100%; height:38px; background:var(--bc-primary); color:#fff; border:none; border-radius:4px; font-weight:600; cursor:pointer; margin-top:6px; }
-  .bc-login-msg { text-align:center; color:var(--bc-danger); font-size:12px; margin-top:10px; min-height:18px; }
+  :root { --t24-red:#8B0000; --t24-red-dark:#5A0000; --t24-peach:#FFD9B3; --t24-peach-light:#FFE4C4; --t24-blue:#000080; --t24-bg:#F3F2F1; --t24-surface:#FFFFFF; --t24-border:#EDEBE9; --t24-text:#323130; --t24-text-secondary:#605E5C; --t24-success:#107C10; --t24-warning:#FFB900; --t24-danger:#D13438; --t24-selected:#EFF6FC; }
+  * { box-sizing:border-box; font-family:"Segoe UI","Courier New",Arial,sans-serif; font-size:13px; }
+  body { margin:0; background:#ece9d8; color:var(--t24-text); user-select:text; }
+  #loginView { display:flex; justify-content:center; align-items:center; height:100vh; background:#f3f3f3; background-image:linear-gradient(135deg,#ffffff 0%,#ececec 100%); }
+  .t24-login-card { width:460px; background:#fff; border:1px solid #c8c8c8; box-shadow:0 2px 10px rgba(0,0,0,.25); padding:30px 36px; position:relative; }
+  .t24-brand { font-size:30px; font-weight:700; color:#8B0000; text-align:center; letter-spacing:-1px; }
+  .t24-sub { font-size:12px; color:#555; text-align:center; margin-top:2px; }
+  .t24-field { margin-bottom:12px; }
+  .t24-field label { display:block; font-size:11px; font-weight:700; color:#333; margin-bottom:3px; text-transform:uppercase; }
+  .t24-field input { width:100%; height:34px; border:1px solid #888; padding:0 10px; font-weight:600; }
+  .t24-field input:focus { outline:2px solid #0078D4; background:#ffffcc; }
+  .t24-btn-primary { width:100%; height:38px; background:#8B0000; color:#fff; border:none; font-weight:700; cursor:pointer; margin-top:6px; }
+  .t24-btn-primary:hover { background:#5A0000; }
+  .t24-login-msg { text-align:center; color:#D13438; font-size:12px; margin-top:10px; min-height:18px; }
+
   #cbsView { display:none; height:100vh; flex-direction:column; }
-  .bc-topbar { height:48px; background:var(--bc-primary); color:#fff; display:flex; align-items:center; padding:0 16px; gap:12px; }
-  .bc-topbar .env-tag { background:rgba(255,255,255,.2); padding:2px 8px; border-radius:10px; font-size:10px; font-weight:600; }
-  .bc-topbar .search-wrap { flex:1; max-width:400px; position:relative; }
-  .bc-topbar .search-wrap input { width:100%; height:30px; border:none; border-radius:4px; padding:0 10px; }
-  .bc-topbar .search-results { position:absolute; top:34px; left:0; right:0; background:#fff; z-index:20; max-height:260px; overflow:auto; color:#000; border-radius:4px; box-shadow:0 4px 16px rgba(0,0,0,.2); }
-  .bc-topbar .search-results div { padding:8px 12px; cursor:pointer; border-bottom:1px solid #eee; }
-  .bc-topbar .cash-chip { background:#FFD7D7; color:#8B0000; padding:4px 10px; border-radius:14px; font-size:12px; font-weight:700; cursor:pointer; }
-  .bc-topbar .day-chip { background:rgba(255,255,255,.2); padding:4px 10px; border-radius:4px; font-size:12px; font-weight:700; cursor:pointer; }
-  .bc-topbar .user-chip { display:flex; align-items:center; gap:6px; font-size:12px; }
-  .bc-topbar .avatar { width:26px; height:26px; background:#fff; color:var(--bc-primary); border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; }
-  .bc-topbar .logout-btn { background:rgba(255,255,255,.15); color:#fff; border:1px solid rgba(255,255,255,.3); padding:4px 10px; border-radius:4px; cursor:pointer; }
-  .bc-main { flex:1; display:flex; overflow:hidden; }
-  .bc-nav-rail { width:220px; background:#fff; border-right:1px solid var(--bc-border); overflow-y:auto; padding:10px 0; flex-shrink:0; }
-  .nav-section { font-size:11px; font-weight:700; color:var(--bc-text-secondary); text-transform:uppercase; padding:10px 16px 4px; }
-  .nav-item { padding:8px 16px; cursor:pointer; display:flex; align-items:center; gap:8px; font-size:13px; border-left:3px solid transparent; }
-  .nav-item:hover { background:var(--bc-bg); }
-  .nav-item.active { background:var(--bc-selected); border-left-color:var(--bc-primary); font-weight:600; color:var(--bc-primary); }
-  .bc-content { flex:1; overflow-y:auto; padding:18px 22px; background:var(--bc-bg); }
-  .bc-page-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px; }
-  .bc-page-header h2 { margin:0; font-size:20px; }
-  .bc-btn { height:30px; padding:0 12px; border-radius:4px; border:1px solid #8A8886; background:#fff; font-size:12px; font-weight:600; cursor:pointer; }
-  .bc-btn.primary { background:var(--bc-primary); color:#fff; border-color:var(--bc-primary); }
-  .bc-btn.danger { background:var(--bc-danger); color:#fff; border-color:var(--bc-danger); }
-  .bc-btn.success { background:var(--bc-success); color:#fff; border-color:var(--bc-success); }
-  .bc-btn.small { height:24px; padding:0 8px; font-size:11px; }
-  .bc-card { background:#fff; border-radius:6px; padding:14px; box-shadow:0 1px 3px rgba(0,0,0,.08); margin-bottom:12px; }
-  .bc-tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-bottom:16px; }
-  .bc-tile { background:#fff; border-radius:6px; padding:12px 14px; border-left:4px solid var(--bc-primary); box-shadow:0 1px 3px rgba(0,0,0,.08); }
-  .bc-tile .label { font-size:11px; font-weight:600; color:var(--bc-text-secondary); text-transform:uppercase; }
-  .bc-tile .value { font-size:20px; font-weight:700; margin-top:2px; }
-  .bc-tile.danger { border-left-color:var(--bc-danger); }
-  .bc-tile.success { border-left-color:var(--bc-success); }
-  .bc-table { width:100%; border-collapse:collapse; background:#fff; font-size:13px; }
-  .bc-table th { background:#F3F2F1; text-align:left; padding:7px 10px; font-size:12px; border-bottom:2px solid var(--bc-border); }
-  .bc-table td { padding:7px 10px; border-bottom:1px solid var(--bc-border); }
-  .bc-table tr:hover { background:#F9F9F9; cursor:pointer; }
+
+  /* T24 top banner */
+  .t24-top-banner { background:#8B0000; color:#fff; display:flex; justify-content:space-between; align-items:center; padding:6px 14px; font-weight:700; border-bottom:2px solid #5A0000; gap:10px; flex-wrap:wrap; }
+  .t24-top-banner .brand { font-size:16px; letter-spacing:.5px; }
+  .t24-top-banner .company { font-size:12px; opacity:.9; }
+  .t24-top-banner .right { display:flex; gap:10px; align-items:center; font-size:12px; }
+  .t24-chip { background:rgba(255,255,255,.2); padding:3px 10px; border-radius:12px; font-size:11px; font-weight:700; cursor:pointer; }
+  .t24-chip.cash { background:#FFD7D7; color:#8B0000; }
+  .t24-chip.day { background:#FFF4CE; color:#8A6D00; }
+
+  /* Command line (T24) */
+  .t24-cmdline { background:#002b36; color:#83e8ba; padding:5px 14px; display:flex; align-items:center; gap:8px; border-bottom:1px solid #073642; }
+  .t24-cmdline label { font-weight:700; color:#ffd166; }
+  .t24-cmdline input { flex:1; height:26px; border:1px solid #555; padding:0 8px; background:#fff; color:#000; font-family:"Courier New"; font-weight:700; }
+  .t24-cmdline button { height:26px; background:#c0c0c0; border:2px outset #fff; padding:0 12px; font-weight:700; cursor:pointer; color:#000; }
+
+  .t24-main { flex:1; display:flex; overflow:hidden; }
+  .t24-nav { width:230px; background:var(--t24-peach); border-right:2px inset #c08050; overflow-y:auto; padding:8px; }
+  .t24-nav .nav-section { font-size:11px; font-weight:700; color:#5c3a00; text-transform:uppercase; padding:10px 6px 3px; letter-spacing:.5px; }
+  .t24-nav .nav-item { padding:6px 8px; cursor:pointer; display:flex; align-items:center; gap:8px; font-size:12px; color:#000; border-left:3px solid transparent; }
+  .t24-nav .nav-item:hover { background:#ffe9c8; }
+  .t24-nav .nav-item.active { background:#fff3d6; border-left-color:#8B0000; font-weight:700; color:#8B0000; }
+  .t24-nav .nav-item .opt { color:#004080; font-weight:700; margin-left:auto; font-size:10px; }
+
+  .t24-content { flex:1; overflow-y:auto; padding:14px 18px; background:var(--t24-peach); }
+  .t24-page-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px; }
+  .t24-page-header h2 { margin:0; font-size:18px; color:#fff; background:#000080; padding:4px 12px; border-radius:3px; display:inline-block; }
+  .t24-btn { height:28px; padding:0 10px; border-radius:3px; border:2px outset #fff; background:#d4d0c8; font-size:12px; font-weight:700; cursor:pointer; color:#000; }
+  .t24-btn.primary { background:#8B0000; color:#fff; border-color:#5A0000; }
+  .t24-btn.danger { background:#D13438; color:#fff; border-color:#8B0000; }
+  .t24-btn.success { background:#107C10; color:#fff; border-color:#0a5a0a; }
+  .t24-btn.small { height:24px; padding:0 8px; font-size:11px; }
+
+  .t24-card { background:var(--t24-peach-light); border:2px groove #e0a870; padding:12px; margin-bottom:12px; }
+  .t24-card h3 { margin:0 0 8px 0; font-size:13px; color:#5c3a00; }
+
+  .t24-tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-bottom:14px; }
+  .t24-tile { background:#fff; border-radius:4px; padding:10px 12px; border-left:5px solid #8B0000; box-shadow:0 1px 2px rgba(0,0,0,.1); }
+  .t24-tile .label { font-size:10px; font-weight:700; color:#605E5C; text-transform:uppercase; }
+  .t24-tile .value { font-size:18px; font-weight:700; margin-top:2px; color:#000; }
+  .t24-tile.danger { border-left-color:#D13438; }
+  .t24-tile.success { border-left-color:#107C10; }
+  .t24-tile.warning { border-left-color:#FFB900; }
+
+  .t24-table { width:100%; border-collapse:collapse; background:#fff; font-size:12px; }
+  .t24-table th { background:#8B0000; color:#fff; text-align:left; padding:6px 8px; font-size:11px; border:1px solid #5A0000; }
+  .t24-table td { padding:6px 8px; border:1px solid #d0c0a0; }
+  .t24-table tr:hover { background:#fff8e1; cursor:pointer; }
   .num { text-align:right; font-variant-numeric:tabular-nums; }
-  .badge { padding:2px 8px; border-radius:10px; font-size:11px; font-weight:600; }
+  .badge { padding:2px 7px; border-radius:10px; font-size:10px; font-weight:700; }
   .green { background:#DFF6DD; color:#107C10; } .red { background:#FDE7E9; color:#D13438; } .yellow { background:#FFF4CE; color:#8A6D00; } .blue { background:#EFF6FC; color:#0078D4; } .purple { background:#F3E8FF; color:#6B21A8; }
-  .bc-form-grid { display:grid; grid-template-columns:160px 1fr 160px 1fr; gap:8px 12px; align-items:center; }
-  .bc-form-grid input,.bc-form-grid select { height:30px; border:1px solid #8A8886; border-radius:4px; padding:0 8px; width:100%; }
-  .bc-status-bar { height:28px; background:var(--bc-primary); color:#fff; display:flex; align-items:center; padding:0 14px; font-size:12px; justify-content:space-between; }
+
+  .t24-form-grid { display:grid; grid-template-columns:170px 1fr 170px 1fr; gap:6px 10px; align-items:center; }
+  .t24-form-grid label { font-weight:700; color:#5c3a00; font-size:12px; }
+  .t24-form-grid input,.t24-form-grid select { height:28px; border:1px solid #888; padding:0 8px; width:100%; font-weight:600; color:#000080; background:#fff; }
+  .t24-form-grid input:focus,.t24-form-grid select:focus { background:#ffffcc; outline:1px solid #000080; }
+
+  .t24-status-bar { background:#002b36; color:#fff; padding:4px 14px; font-size:12px; display:flex; justify-content:space-between; align-items:center; border-top:1px solid #073642; }
+  .t24-status-bar .msg { color:#83e8ba; font-weight:700; }
+  .t24-status-bar input { height:22px; border:1px solid #555; padding:0 8px; font-size:11px; width:260px; }
+
   .hidden { display:none !important; }
 
-  /* Posting result panel */
-  .posting-panel {
-    background: #fff; border: 2px solid var(--bc-success); border-radius: 8px;
-    padding: 16px; margin-top: 14px; box-shadow: 0 2px 8px rgba(16,124,16,0.15);
-  }
-  .posting-panel h3 { margin: 0 0 12px 0; color: var(--bc-success); font-size: 16px; display:flex; align-items:center; gap:8px; }
-  .posting-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
-  .posting-box {
-    background: #F8F8F8; border-radius: 6px; padding: 12px; border-left: 4px solid var(--bc-primary);
-  }
-  .posting-box.debit { border-left-color: var(--bc-danger); }
-  .posting-box.credit { border-left-color: var(--bc-success); }
-  .posting-box .box-title { font-size: 11px; font-weight: 700; color: var(--bc-text-secondary); text-transform: uppercase; margin-bottom: 6px; }
-  .posting-box .box-account { font-weight: 700; font-size: 13px; margin-bottom: 2px; word-break: break-word; }
-  .posting-box .box-name { font-size: 12px; color: var(--bc-text-secondary); margin-bottom: 8px; word-break: break-word; }
-  .posting-box .box-line { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; border-top: 1px dashed #ddd; }
-  .posting-box .box-line span:last-child { font-weight: 700; }
-  .posting-box .box-line.balance { color: var(--bc-primary); font-weight: 700; }
-  .posting-desc { background: #FFF8E1; border-left: 4px solid var(--bc-warning); padding: 8px 12px; border-radius: 4px; font-size: 12px; margin-top: 8px; }
+  /* Posting receipt (T24 delivery) */
+  .posting-panel { background:#fff; border:2px solid #107C10; border-radius:6px; padding:14px; margin-top:14px; box-shadow:0 2px 8px rgba(16,124,16,.15); }
+  .posting-panel h3 { margin:0 0 10px 0; color:#107C10; font-size:15px; }
+  .posting-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .posting-box { background:#F8F8F8; border-radius:4px; padding:10px; border-left:4px solid #0078D4; }
+  .posting-box.debit { border-left-color:#D13438; }
+  .posting-box.credit { border-left-color:#107C10; }
+  .posting-box .box-title { font-size:10px; font-weight:700; color:#605E5C; text-transform:uppercase; margin-bottom:4px; }
+  .posting-box .box-account { font-weight:700; font-size:12px; word-break:break-word; }
+  .posting-box .box-name { font-size:11px; color:#605E5C; margin-bottom:6px; word-break:break-word; }
+  .posting-box .box-line { display:flex; justify-content:space-between; font-size:11px; padding:3px 0; border-top:1px dashed #ddd; }
+  .posting-box .box-line span:last-child { font-weight:700; }
+  .posting-box .box-line.balance { color:#0078D4; font-weight:700; }
+  .posting-desc { background:#FFF8E1; border-left:4px solid #FFB900; padding:6px 10px; border-radius:3px; font-size:11px; margin-top:8px; }
+  .search-results { background:#fff; border:1px solid #c08050; max-height:200px; overflow-y:auto; margin-top:4px; }
+  .search-results div { padding:5px 8px; cursor:pointer; border-bottom:1px solid #eee; font-size:12px; }
+  .search-results div:hover { background:#fff3d6; }
 </style>
 </head>
 <body>
 
-<!-- ==================== LOGIN (NO SOL REQUIRED) ==================== -->
+<!-- ==================== LOGIN (T24 style, NO SOL required) ==================== -->
 <div id="loginView">
-  <div class="bc-login-card">
-    <div class="brand">nEPCBSnp</div>
-    <div class="sub">Core Banking Solution</div>
-    <div style="height:16px"></div>
-    <div class="bc-login-field">
+  <div class="t24-login-card">
+    <div class="t24-brand">nEPCBSnp</div>
+    <div class="t24-sub">Temenos T24 / Transact Edition — Core Banking Solution</div>
+    <div style="height:14px"></div>
+    <div class="t24-field">
       <label>User Name</label>
       <input id="loginUser" autofocus placeholder="Enter user ID">
     </div>
-    <div class="bc-login-field">
+    <div class="t24-field">
       <label>Password</label>
       <input id="loginPass" type="password" placeholder="Enter password" onkeydown="if(event.key==='Enter')doLogin()">
     </div>
-    <button class="bc-btn-primary" onclick="doLogin()">Sign in</button>
-    <div class="bc-login-msg" id="loginStatus"></div>
+    <button class="t24-btn-primary" onclick="doLogin()">Sign On</button>
+    <div class="t24-login-msg" id="loginStatus"></div>
   </div>
 </div>
 
+<!-- ==================== T24 WORKSPACE ==================== -->
 <div id="cbsView">
-  <div class="bc-topbar">
-    <div style="font-weight:700;font-size:16px;">nEPCBSnp</div>
-    <div class="env-tag">PRODUCTION</div>
-    <div class="search-wrap">
-      <input id="globalSearch" placeholder="Search pages (Ctrl+Q)..." autocomplete="off">
-      <div class="search-results hidden" id="searchResults"></div>
+  <div class="t24-top-banner">
+    <div>
+      <div class="brand">nEPCBSnp</div>
+      <div class="company" id="companyLabel">NEPAL BANK LTD · KATHMANDU MAIN BRANCH (100001)</div>
     </div>
-    <div class="cash-chip" id="cashChip" onclick="showTellerCash()">💵 Cash in Vault (DR): NPR 0.00</div>
-    <div class="day-chip" id="dayChip" onclick="toggleDay()">📅 DAY: OPEN</div>
-    <div class="user-chip">
-      <div class="avatar" id="userAvatar">OP</div>
-      <div><div id="userName" style="font-weight:600;">OPUSER</div><div id="userRole" style="font-size:10px;">OPUSER</div></div>
+    <div class="right">
+      <div class="t24-chip cash" id="cashChip" onclick="showTellerCash()">💵 CASH IN VAULT (DR): NPR 0.00</div>
+      <div class="t24-chip day" id="dayChip" onclick="toggleDay()">📅 DAY: OPEN</div>
+      <div class="t24-chip" id="userChip">OPUSER · OPUSER</div>
+      <button class="t24-btn small" onclick="doLogout()">Sign Off</button>
     </div>
-    <button class="logout-btn" onclick="doLogout()">Sign out</button>
   </div>
 
-  <div class="bc-main">
-    <div class="bc-nav-rail">
-      <div class="nav-section">Home</div>
-      <div class="nav-item active" data-page="roleCenter" onclick="showPage('roleCenter')">🏠 Role Center</div>
+  <!-- T24 Command Line -->
+  <div class="t24-cmdline">
+    <label>&gt;</label>
+    <input id="cmdInput" placeholder="Type T24 command: ENQ AC.LIST | ENQ STMT 100001501200000 | FUND.TRANSFER | TELLER | CUSTOMER | APPROVAL | DAY.CLOSE" onkeydown="if(event.key==='Enter')runCommand()">
+    <button onclick="runCommand()">EXECUTE</button>
+  </div>
 
-      <div class="nav-section">Customers</div>
-      <div class="nav-item" data-page="accounts" onclick="showPage('accounts')">👥 Customer Accounts</div>
-      <div class="nav-item" data-page="openAccount" onclick="showPage('openAccount')">➕ Open Account</div>
-      <div class="nav-item" data-page="ledger" onclick="showPage('ledger')">📒 Account Ledger</div>
+  <div class="t24-main">
+    <div class="t24-nav">
+      <div class="nav-section">T24 Menus</div>
+      <div class="nav-item active" data-page="roleCenter" onclick="showPage('roleCenter')">🏠 Dashboard <span class="opt">HOME</span></div>
+
+      <div class="nav-section">Customer</div>
+      <div class="nav-item" data-page="customers" onclick="showPage('customers')">👤 CUSTOMER <span class="opt">CUSTOMER</span></div>
+      <div class="nav-item" data-page="accounts" onclick="showPage('accounts')">📁 AC.LIST (Accounts) <span class="opt">AC.LIST</span></div>
+      <div class="nav-item" data-page="openAccount" onclick="showPage('openAccount')">➕ AC.OPEN <span class="opt">AC.OPEN</span></div>
+      <div class="nav-item" data-page="ledger" onclick="showPage('ledger')">📒 AC.LEDGER <span class="opt">AC.LEDGER</span></div>
 
       <div class="nav-section">Transactions</div>
-      <div class="nav-item" data-page="deposit" onclick="showPage('deposit')">💰 Cash Deposit</div>
-      <div class="nav-item" data-page="withdraw" onclick="showPage('withdraw')">💸 Cash Withdrawal</div>
-      <div class="nav-item" data-page="transfer" onclick="showPage('transfer')">🔁 Fund Transfer</div>
+      <div class="nav-item" data-page="deposit" onclick="showPage('deposit')">💰 TELLER.DEPOSIT <span class="opt">TELLER</span></div>
+      <div class="nav-item" data-page="withdraw" onclick="showPage('withdraw')">💸 TELLER.WITHDRAW <span class="opt">TELLER</span></div>
+      <div class="nav-item" data-page="transfer" onclick="showPage('transfer')">🔁 FUND.TRANSFER <span class="opt">FT</span></div>
 
       <div class="nav-section">Back Office</div>
-      <div class="nav-item" data-page="backOffice" onclick="showPage('backOffice')">🏦 Back Office Accounts</div>
+      <div class="nav-item" data-page="backOffice" onclick="showPage('backOffice')">🏦 INTERNAL.ACCT <span class="opt">INT.ACCT</span></div>
 
-      <div class="nav-section">Approvals</div>
-      <div class="nav-item" data-page="approvals" onclick="showPage('approvals')">✅ Approvals <span id="pendingBadge" style="margin-left:auto;background:#D13438;color:#fff;border-radius:10px;padding:0 6px;font-size:10px;display:none;"></span></div>
-
-      <div class="nav-section">Reports</div>
-      <div class="nav-item" data-page="trialBalance" onclick="showPage('trialBalance')">📊 Trial Balance</div>
+      <div class="nav-section">T24 Controls</div>
+      <div class="nav-item" data-page="approvals" onclick="showPage('approvals')">✅ INAU / APPROVAL <span class="opt">INAU</span></div>
+      <div class="nav-item" data-page="trialBalance" onclick="showPage('trialBalance')">📊 REPORT.TB <span class="opt">TB</span></div>
 
       <div class="nav-section">Administration</div>
-      <div class="nav-item" data-page="users" onclick="showPage('users')">👤 Users</div>
-      <div class="nav-item" data-page="branches" onclick="showPage('branches')">🏢 Branches / SOL</div>
-      <div class="nav-item" data-page="superAdmin" onclick="showPage('superAdmin')">🔐 Super Admin Ops</div>
+      <div class="nav-item" data-page="users" onclick="showPage('users')">👤 USER.EDIT <span class="opt">USER</span></div>
+      <div class="nav-item" data-page="branches" onclick="showPage('branches')">🏢 BRANCH.EDIT <span class="opt">BRANCH</span></div>
+      <div class="nav-item" data-page="superAdmin" onclick="showPage('superAdmin')">🔐 SUPER.ADMIN <span class="opt">SAOP</span></div>
     </div>
 
-    <div class="bc-content" id="contentArea"></div>
+    <div class="t24-content" id="contentArea"></div>
   </div>
 
-  <div class="bc-status-bar">
-    <div id="statusMsg">Ready</div>
-    <div id="copilotBox"><input id="copilotInput" placeholder="Ask Copilot..." style="border:none;padding:2px 8px;border-radius:4px;" onkeydown="if(event.key==='Enter')runCopilot()"></div>
+  <div class="t24-status-bar">
+    <div class="msg" id="statusMsg">READY.</div>
+    <input id="copilotInput" placeholder="Ask Copilot (balance of RAJU)..." onkeydown="if(event.key==='Enter')runCopilot()">
   </div>
 </div>
 
@@ -170,7 +194,7 @@
   const statusMsg = document.getElementById('statusMsg');
   const contentArea = document.getElementById('contentArea');
 
-  function setStatus(m, err=false){ statusMsg.textContent = m; statusMsg.style.color = err ? '#FFD7D7' : '#fff'; }
+  function setStatus(m, err=false){ statusMsg.textContent = m; statusMsg.style.color = err ? '#FF9999' : '#83e8ba'; }
   async function api(path, opts={}) {
     const headers = { 'Content-Type':'application/json', ...(opts.headers||{}) };
     if (token) headers['Authorization'] = token;
@@ -187,9 +211,8 @@
     try {
       const data = await api('/api/login', { method:'POST', body: JSON.stringify({ user_id, password }) });
       token = data.token; currentSol = data.session.sol_id; currentRole = data.session.role;
-      document.getElementById('userName').textContent = data.session.full_name || data.session.user_id;
-      document.getElementById('userRole').textContent = currentRole;
-      document.getElementById('userAvatar').textContent = data.session.user_id.substring(0,2);
+      document.getElementById('userChip').textContent = `${data.session.user_id} · ${currentRole}`;
+      document.getElementById('companyLabel').textContent = `NEPAL BANK LTD · ${data.session.branch_name} (${data.session.sol_id})`;
       loginView.classList.add('hidden'); cbsView.style.display = 'flex';
       await refreshCashChip();
       showPage('roleCenter');
@@ -206,15 +229,12 @@
     try {
       const d = await api('/api/teller-cash');
       dayStatus = d.day_status;
-      document.getElementById('cashChip').textContent = `💵 Cash in Vault (DR): NPR ${d.vault_debit_balance.toLocaleString(undefined,{minimumFractionDigits:2})}`;
+      document.getElementById('cashChip').textContent = `💵 CASH IN VAULT (DR): NPR ${d.vault_debit_balance.toLocaleString(undefined,{minimumFractionDigits:2})}`;
       document.getElementById('dayChip').textContent = `📅 DAY: ${dayStatus}`;
     } catch(e){}
   }
 
-  function showTellerCash() {
-    refreshCashChip();
-    setStatus(`CASH IN VAULT / TELLER CASH (DEBIT BALANCE): NPR ${document.getElementById('cashChip').textContent.split('NPR ')[1]}`);
-  }
+  function showTellerCash() { refreshCashChip(); setStatus(`CASH IN VAULT / TELLER CASH (DEBIT BALANCE): NPR ${document.getElementById('cashChip').textContent.split('NPR ')[1]}`); }
 
   async function toggleDay() {
     const action = dayStatus === 'OPEN' ? 'close' : 'open';
@@ -225,11 +245,35 @@
     } catch(e) { setStatus(e.message, true); }
   }
 
+  // T24 Command Line
+  function runCommand() {
+    const cmd = document.getElementById('cmdInput').value.trim().toUpperCase();
+    if (!cmd) return;
+    document.getElementById('cmdInput').value = '';
+    if (cmd === 'ENQ AC.LIST' || cmd === 'AC.LIST') { showPage('accounts'); setStatus('ENQ AC.LIST executed'); }
+    else if (cmd === 'FUND.TRANSFER' || cmd === 'FT') { showPage('transfer'); setStatus('FUND.TRANSFER screen'); }
+    else if (cmd === 'TELLER' || cmd === 'TELLER.DEPOSIT') { showPage('deposit'); setStatus('TELLER.DEPOSIT screen'); }
+    else if (cmd === 'TELLER.WITHDRAW') { showPage('withdraw'); setStatus('TELLER.WITHDRAW screen'); }
+    else if (cmd === 'CUSTOMER') { showPage('customers'); setStatus('CUSTOMER screen'); }
+    else if (cmd === 'APPROVAL' || cmd === 'INAU') { showPage('approvals'); setStatus('INAU / APPROVAL screen'); }
+    else if (cmd === 'DAY.CLOSE' || cmd === 'COB') { toggleDay(); }
+    else if (cmd === 'DAY.OPEN') { toggleDay(); }
+    else if (cmd === 'AC.OPEN') { showPage('openAccount'); }
+    else if (cmd === 'REPORT.TB' || cmd === 'TB') { showPage('trialBalance'); }
+    else if (cmd.startsWith('ENQ STMT ')) {
+      const id = cmd.replace('ENQ STMT ', '').trim();
+      showPage('ledger');
+      setTimeout(() => { document.getElementById('acliAcc').value = id; fetchLedgerPage(); }, 100);
+      setStatus('ENQ STMT for ' + id);
+    } else { setStatus('Unknown command: ' + cmd, true); }
+  }
+
   function showPage(page) {
     currentPage = page;
     document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.page === page));
     const map = {
       roleCenter: renderRoleCenter,
+      customers: renderCustomers,
       accounts: renderCustomerAccounts,
       backOffice: renderBackOfficeAccounts,
       openAccount: renderOpenAccount,
@@ -246,19 +290,13 @@
     if (map[page]) map[page]();
   }
 
-  // ========== POSTING RESULT PANEL (SHOWS DR / CR / NEW BALANCE) ==========
+  // ========== POSTING RECEIPT ==========
   function renderPostingPanel(p) {
     if (!p) return '';
-    const isTransfer = p.type === 'TRANSFER';
+    const isTransfer = p.type === 'FUND.TRANSFER' || p.type === 'TRANSFER';
     const isDeposit = p.type === 'DEPOSIT';
-    const isWithdraw = p.type === 'WITHDRAW';
-
-    let html = `<div class="posting-panel">
-      <h3>✅ Transaction Posted Successfully — Doc No ${p.tran_id}</h3>
-      <div class="posting-grid">`;
-
+    let html = `<div class="posting-panel"><h3>✅ Posted Successfully — Doc No ${p.tran_id} (${p.type})</h3><div class="posting-grid">`;
     if (isTransfer) {
-      // FROM (DR)
       html += `<div class="posting-box debit">
         <div class="box-title">🔴 FROM ACCOUNT (DEBIT)</div>
         <div class="box-account">${p.from.account_id}</div>
@@ -267,7 +305,6 @@
         <div class="box-line"><span>Credit Amount</span><span>NPR 0.00</span></div>
         <div class="box-line balance"><span>Balance After Posting</span><span>NPR ${p.from.new_balance.toLocaleString(undefined,{minimumFractionDigits:2})}</span></div>
       </div>`;
-      // TO (CR)
       html += `<div class="posting-box credit">
         <div class="box-title">🟢 TO ACCOUNT (CREDIT)</div>
         <div class="box-account">${p.to.account_id}</div>
@@ -277,7 +314,6 @@
         <div class="box-line balance"><span>Balance After Posting</span><span>NPR ${p.to.new_balance.toLocaleString(undefined,{minimumFractionDigits:2})}</span></div>
       </div>`;
     } else {
-      // Customer account
       html += `<div class="posting-box ${isDeposit ? 'credit' : 'debit'}">
         <div class="box-title">${isDeposit ? '🟢 CUSTOMER ACCOUNT (CREDIT)' : '🔴 CUSTOMER ACCOUNT (DEBIT)'}</div>
         <div class="box-account">${p.account.account_id}</div>
@@ -286,7 +322,6 @@
         <div class="box-line"><span>Credit Amount</span><span>NPR ${p.account.credit.toLocaleString(undefined,{minimumFractionDigits:2})}</span></div>
         <div class="box-line balance"><span>Balance After Posting</span><span>NPR ${p.account.new_balance.toLocaleString(undefined,{minimumFractionDigits:2})}</span></div>
       </div>`;
-      // Vault account
       html += `<div class="posting-box ${isDeposit ? 'debit' : 'credit'}">
         <div class="box-title">${isDeposit ? '🔴 CASH VAULT (DEBIT)' : '🟢 CASH VAULT (CREDIT)'}</div>
         <div class="box-account">${p.vault.account_id}</div>
@@ -296,62 +331,79 @@
         <div class="box-line balance"><span>Balance After Posting</span><span>NPR ${p.vault.new_balance.toLocaleString(undefined,{minimumFractionDigits:2})}</span></div>
       </div>`;
     }
-
     html += `</div>`;
-    if (p.description) {
-      html += `<div class="posting-desc"><b>Description:</b> ${p.description}</div>`;
-    }
+    if (p.description) html += `<div class="posting-desc"><b>Description:</b> ${p.description}</div>`;
     html += `</div>`;
     return html;
   }
 
-  // ========== ROLE CENTER ==========
+  // ========== DASHBOARD ==========
   async function renderRoleCenter() {
-    contentArea.innerHTML = `<div class="bc-page-header"><h2>Role Center — nEPCBSnp</h2><div><button class="bc-btn" onclick="toggleDay()">📅 Day Open / Close</button></div></div><div id="rc">Loading...</div>`;
+    contentArea.innerHTML = `<div class="t24-page-header"><h2>T24 DASHBOARD — nEPCBSnp</h2><div><button class="t24-btn" onclick="toggleDay()">📅 DAY OPEN / CLOSE</button></div></div><div id="rc">Loading...</div>`;
     try {
       const d = await api('/api/role-center');
       dayStatus = d.day_status;
       document.getElementById('rc').innerHTML = `
-        <div class="bc-tiles">
-          <div class="bc-tile success"><div class="label">Customer Deposits (CR)</div><div class="value">NPR ${d.total_deposits.toLocaleString()}</div></div>
-          <div class="bc-tile danger"><div class="label">Cash in Vault (DR Balance)</div><div class="value">NPR ${d.vault_debit_balance.toLocaleString()}</div></div>
-          <div class="bc-tile"><div class="label">Reconciliation (DR)</div><div class="value">NPR ${d.total_recon.toLocaleString()}</div></div>
-          <div class="bc-tile"><div class="label">NRB Account (DR)</div><div class="value">NPR ${d.total_nrb.toLocaleString()}</div></div>
-          <div class="bc-tile"><div class="label">Pending Approvals</div><div class="value">${d.pending_approvals}</div></div>
-          <div class="bc-tile"><div class="label">Day Status</div><div class="value">${d.day_status}</div></div>
+        <div class="t24-tiles">
+          <div class="t24-tile success"><div class="label">Customer Deposits (CR)</div><div class="value">NPR ${d.total_deposits.toLocaleString()}</div></div>
+          <div class="t24-tile danger"><div class="label">Cash in Vault (DR)</div><div class="value">NPR ${d.vault_debit_balance.toLocaleString()}</div></div>
+          <div class="t24-tile"><div class="label">Reconciliation (DR)</div><div class="value">NPR ${d.total_recon.toLocaleString()}</div></div>
+          <div class="t24-tile warning"><div class="label">NRB Account (DR)</div><div class="value">NPR ${d.total_nrb.toLocaleString()}</div></div>
+          <div class="t24-tile"><div class="label">Pending Approvals (INAU)</div><div class="value">${d.pending_approvals}</div></div>
+          <div class="t24-tile"><div class="label">Day Status</div><div class="value">${d.day_status}</div></div>
         </div>
-        <div class="bc-card">
-          <button class="bc-btn primary" onclick="toggleDay()">${d.day_status === 'OPEN' ? '🔒 DAY CLOSE (Set Teller Cash = 0)' : '🔓 DAY OPEN'}</button>
+        <div class="t24-card"><h3>Quick Actions</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="t24-btn primary" onclick="showPage('deposit')">💰 TELLER.DEPOSIT</button>
+            <button class="t24-btn primary" onclick="showPage('withdraw')">💸 TELLER.WITHDRAW</button>
+            <button class="t24-btn primary" onclick="showPage('transfer')">🔁 FUND.TRANSFER</button>
+            <button class="t24-btn" onclick="showPage('openAccount')">➕ AC.OPEN</button>
+            <button class="t24-btn" onclick="showPage('approvals')">✅ INAU (${d.pending_approvals})</button>
+            <button class="t24-btn" onclick="showPage('trialBalance')">📊 REPORT.TB</button>
+          </div>
         </div>`;
     } catch(e){ document.getElementById('rc').textContent = e.message; }
   }
 
-  // ========== CUSTOMER ACCOUNTS ==========
+  // ========== CUSTOMERS (T24 CUSTOMER) ==========
+  async function renderCustomers() {
+    contentArea.innerHTML = `<div class="t24-page-header"><h2>CUSTOMER — T24 Customer Master</h2></div>
+      <div class="t24-card"><div id="custList">Loading...</div></div>`;
+    try {
+      const d = await api('/api/accounts');
+      // show unique customers from accounts + customer table not exposed separately, so list by account holder
+      const seen = {};
+      d.accounts.filter(a => a.category === 'CUSTOMER').forEach(a => {
+        const key = a.customer_id || a.holder_name;
+        if (!seen[key]) seen[key] = a;
+      });
+      const list = Object.values(seen);
+      document.getElementById('custList').innerHTML = `<table class="t24-table"><thead><tr><th>Customer ID</th><th>Name</th><th>Address</th><th>SOL</th><th>Accounts</th></tr></thead><tbody>
+        ${list.map(c => `<tr onclick="showPage('accounts')"><td>${c.customer_id||'-'}</td><td>${c.holder_name}</td><td>${c.address||'-'}</td><td>${c.sol_id}</td><td>${d.accounts.filter(x=>x.holder_name===c.holder_name).map(x=>x.account_id).join(', ')}</td></tr>`).join('')}
+      </tbody></table>`;
+    } catch(e){ document.getElementById('custList').textContent = e.message; }
+  }
+
+  // ========== CUSTOMER ACCOUNTS (T24 AC.LIST) ==========
   async function renderCustomerAccounts() {
     contentArea.innerHTML = `
-      <div class="bc-page-header">
-        <h2>Customer Accounts</h2>
-        <div><button class="bc-btn primary" onclick="showPage('openAccount')">➕ New Account</button>
-        <button class="bc-btn" onclick="renderCustomerAccounts()">🔄 Refresh</button></div>
+      <div class="t24-page-header"><h2>AC.LIST — Customer Accounts</h2>
+        <div><button class="t24-btn primary" onclick="showPage('openAccount')">➕ AC.OPEN</button>
+        <button class="t24-btn" onclick="renderCustomerAccounts()">🔄 Refresh</button></div>
       </div>
-      <div style="margin-bottom:10px;"><input id="acctFilter" placeholder="Filter by ID or Name..." oninput="filterCustomers()" style="height:30px;width:260px;border:1px solid #8A8886;border-radius:4px;padding:0 8px;"></div>
-      <div class="bc-card">
-        <table class="bc-table">
+      <div style="margin-bottom:8px;"><input id="acctFilter" placeholder="Filter by ID or Name..." oninput="filterCustomers()" style="height:28px;width:260px;border:1px solid #888;padding:0 8px;"></div>
+      <div class="t24-card">
+        <table class="t24-table">
           <thead><tr>
-            <th>Account No.</th>
-            <th>Account Name</th>
-            <th>Type</th>
-            <th class="num">DR Balance</th>
-            <th class="num">CR Balance</th>
-            <th class="num">Net Balance</th>
-            <th>Status</th>
+            <th>Account No.</th><th>Account Name</th><th>Type</th>
+            <th class="num">DR Balance</th><th class="num">CR Balance</th><th class="num">Net Balance</th><th>Status</th>
           </tr></thead>
           <tbody id="custTbody"></tbody>
         </table>
       </div>`;
     const d = await api('/api/accounts');
     allAccountsCache = d.accounts;
-    renderCustomerRows(allAccountsCache.filter(a => !['CASH','RECON','NRB'].includes(a.account_type)));
+    renderCustomerRows(allAccountsCache.filter(a => a.category === 'CUSTOMER'));
   }
 
   function renderCustomerRows(rows) {
@@ -369,35 +421,27 @@
   }
   function filterCustomers() {
     const q = (document.getElementById('acctFilter').value||'').toUpperCase();
-    renderCustomerRows(allAccountsCache.filter(a => !['CASH','RECON','NRB'].includes(a.account_type) && (a.account_id.includes(q) || a.holder_name.includes(q))));
+    renderCustomerRows(allAccountsCache.filter(a => a.category === 'CUSTOMER' && (a.account_id.includes(q) || a.holder_name.includes(q))));
   }
 
-  // ========== BACK OFFICE ACCOUNTS ==========
+  // ========== BACK OFFICE ACCOUNTS (INTERNAL.ACCT) ==========
   async function renderBackOfficeAccounts() {
-    contentArea.innerHTML = `
-      <div class="bc-page-header"><h2>Back Office Accounts — Cash Vault / Reconciliation / NRB</h2>
-      <div><button class="bc-btn" onclick="renderBackOfficeAccounts()">🔄 Refresh</button></div></div>
-      <div class="bc-card">
-        <table class="bc-table">
+    contentArea.innerHTML = `<div class="t24-page-header"><h2>INTERNAL.ACCT — Back Office Accounts</h2><div><button class="t24-btn" onclick="renderBackOfficeAccounts()">🔄 Refresh</button></div></div>
+      <div class="t24-card">
+        <table class="t24-table">
           <thead><tr>
-            <th>Account No.</th>
-            <th>Account Name</th>
-            <th>Type</th>
-            <th class="num">Cash in Vault / DR Balance</th>
-            <th class="num">CR Balance</th>
-            <th class="num">Net (DR−CR)</th>
-            <th>Status</th>
+            <th>Account No.</th><th>Account Name</th><th>Type</th>
+            <th class="num">Cash in Vault / DR Balance</th><th class="num">CR Balance</th><th class="num">Net (DR−CR)</th><th>Status</th>
           </tr></thead>
           <tbody id="boTbody"></tbody>
         </table>
       </div>`;
     const d = await api('/api/accounts');
     allAccountsCache = d.accounts;
-    const rows = allAccountsCache.filter(a => ['CASH','RECON','NRB'].includes(a.account_type));
+    const rows = allAccountsCache.filter(a => a.category === 'INTERNAL');
     document.getElementById('boTbody').innerHTML = rows.map(a => `
       <tr onclick="openAccountCard('${a.account_id}')">
-        <td><b>${a.account_id}</b></td>
-        <td>${a.holder_name}</td>
+        <td><b>${a.account_id}</b></td><td>${a.holder_name}</td>
         <td><span class="badge ${a.account_type==='CASH'?'red':a.account_type==='RECON'?'purple':'yellow'}">${a.account_type}</span></td>
         <td class="num" style="color:#D13438;font-weight:700;">${(a.dr_balance||0).toLocaleString(undefined,{minimumFractionDigits:2})}</td>
         <td class="num">${(a.cr_balance||0).toLocaleString(undefined,{minimumFractionDigits:2})}</td>
@@ -412,27 +456,26 @@
     const [acct, ledger] = await Promise.all([api(`/api/account/${encodeURIComponent(accountId)}`), api(`/api/acli/${encodeURIComponent(accountId)}`)]);
     const a = acct.account;
     contentArea.innerHTML = `
-      <div class="bc-page-header">
-        <h2>Account Card — ${a.account_id}</h2>
+      <div class="t24-page-header"><h2>ACCOUNT CARD — ${a.account_id}</h2>
         <div>
-          <button class="bc-btn" onclick="showPage('${['CASH','RECON','NRB'].includes(a.account_type)?'backOffice':'accounts'}')">← Back</button>
-          <button class="bc-btn primary" onclick="showEditAccountModal('${a.account_id}')">✏️ Edit Account</button>
-          <button class="bc-btn danger" onclick="closeAccountPrompt('${a.account_id}', ${a.balance})">🚫 Close Account</button>
-          <button class="bc-btn" onclick="printStatement('${a.account_id}')">🖨️ Print Statement</button>
+          <button class="t24-btn" onclick="showPage('${a.category === 'INTERNAL' ? 'backOffice' : 'accounts'}')">← Back</button>
+          <button class="t24-btn primary" onclick="showEditAccountModal('${a.account_id}')">✏️ Edit</button>
+          <button class="t24-btn danger" onclick="closeAccountPrompt('${a.account_id}', ${a.balance})">🚫 Close</button>
+          <button class="t24-btn" onclick="printStatement('${a.account_id}')">🖨️ Print Statement</button>
         </div>
       </div>
-      <div class="bc-card">
-        <div style="font-size:18px;font-weight:700;">${a.account_id} — ${a.holder_name}</div>
+      <div class="t24-card">
+        <div style="font-size:16px;font-weight:700;">${a.account_id} — ${a.holder_name}</div>
         <div style="color:#605E5C;margin:4px 0;">Address: ${a.address || '-'} | SOL: ${a.sol_id} | Scheme: ${a.scheme_code} | Type: ${a.account_type} | Interest Rate: ${a.interest_rate||0}% | Status: ${a.status}</div>
-        <div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap;">
-          <div class="bc-tile danger"><div class="label">DR Balance</div><div class="value">NPR ${acct.dr_balance.toLocaleString(undefined,{minimumFractionDigits:2})}</div></div>
-          <div class="bc-tile success"><div class="label">CR Balance</div><div class="value">NPR ${acct.cr_balance.toLocaleString(undefined,{minimumFractionDigits:2})}</div></div>
-          <div class="bc-tile"><div class="label">Net</div><div class="value">NPR ${acct.net_movement.toLocaleString(undefined,{minimumFractionDigits:2})}</div></div>
+        <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;">
+          <div class="t24-tile danger"><div class="label">DR Balance</div><div class="value">NPR ${acct.dr_balance.toLocaleString(undefined,{minimumFractionDigits:2})}</div></div>
+          <div class="t24-tile success"><div class="label">CR Balance</div><div class="value">NPR ${acct.cr_balance.toLocaleString(undefined,{minimumFractionDigits:2})}</div></div>
+          <div class="t24-tile"><div class="label">Net</div><div class="value">NPR ${acct.net_movement.toLocaleString(undefined,{minimumFractionDigits:2})}</div></div>
         </div>
       </div>
-      <div class="bc-card">
-        <table class="bc-table">
-          <thead><tr><th>Doc No.</th><th>Date</th><th>Description</th><th>DR/CR</th><th class="num">Amount</th><th class="num">Running Bal</th></tr></thead>
+      <div class="t24-card">
+        <table class="t24-table">
+          <thead><tr><th>Doc No.</th><th>Date (AD)</th><th>Description</th><th>DR/CR</th><th class="num">Amount</th><th class="num">Running Balance</th></tr></thead>
           <tbody>${ledger.entries.map(e=>`<tr><td>${e.tran_id}</td><td>${e.tran_date}</td><td>${e.particulars}</td><td>${e.dr_cr}</td><td class="num">${e.amount.toLocaleString(undefined,{minimumFractionDigits:2})}</td><td class="num">${e.running_bal.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>`).join('')}</tbody>
         </table>
       </div>`;
@@ -441,18 +484,17 @@
   function showEditAccountModal(accountId) {
     const acc = allAccountsCache.find(a=>a.account_id===accountId);
     if (!acc) return;
-    contentArea.innerHTML = `
-      <div class="bc-page-header"><h2>Edit Account — ${accountId}</h2>
-      <div><button class="bc-btn primary" onclick="submitEditAccount('${accountId}')">💾 Save</button>
-      <button class="bc-btn" onclick="openAccountCard('${accountId}')">Cancel</button></div></div>
-      <div class="bc-card"><div class="bc-form-grid">
-        <div>Holder Name</div><input id="editHolder" value="${acc.holder_name}">
-        <div>Address</div><input id="editAddress" value="${acc.address||''}">
-        <div>Type</div><input id="editType" value="${acc.account_type}">
-        <div>Scheme</div><input id="editScheme" value="${acc.scheme_code}">
-        <div>SOL</div><input id="editSol" value="${acc.sol_id}">
-        <div>Status</div><input id="editStatus" value="${acc.status}">
-        <div>Interest Rate</div><input id="editRate" type="number" value="${acc.interest_rate||0}">
+    contentArea.innerHTML = `<div class="t24-page-header"><h2>EDIT ACCOUNT — ${accountId}</h2>
+      <div><button class="t24-btn primary" onclick="submitEditAccount('${accountId}')">💾 Save</button>
+      <button class="t24-btn" onclick="openAccountCard('${accountId}')">Cancel</button></div></div>
+      <div class="t24-card"><div class="t24-form-grid">
+        <label>Holder Name</label><input id="editHolder" value="${acc.holder_name}">
+        <label>Address</label><input id="editAddress" value="${acc.address||''}">
+        <label>Type</label><input id="editType" value="${acc.account_type}">
+        <label>Scheme</label><input id="editScheme" value="${acc.scheme_code}">
+        <label>SOL</label><input id="editSol" value="${acc.sol_id}">
+        <label>Status</label><input id="editStatus" value="${acc.status}">
+        <label>Interest Rate</label><input id="editRate" type="number" value="${acc.interest_rate||0}">
       </div></div>`;
   }
   async function submitEditAccount(id) {
@@ -479,36 +521,31 @@
     const d = await api(`/api/statement/${encodeURIComponent(accountId)}`);
     const a = d.account;
     const win = window.open('', '_blank');
-    win.document.write(`
-      <html><head><title>Statement — ${a.account_id}</title>
-      <style>body{font-family:Arial;padding:20px}table{width:100%;border-collapse:collapse;font-size:12px}th{background:#222;color:#fff;padding:5px}td{padding:4px;border-bottom:1px solid #ccc}.num{text-align:right}</style>
+    win.document.write(`<html><head><title>Statement — ${a.account_id}</title>
+      <style>body{font-family:Arial;padding:20px}table{width:100%;border-collapse:collapse;font-size:12px}th{background:#8B0000;color:#fff;padding:5px}td{padding:4px;border-bottom:1px solid #ccc}.num{text-align:right}</style>
       </head><body>
-      <h2>ACCOUNT STATEMENT — nEPCBSnp</h2>
-      <p><b>Account Name:</b> ${a.holder_name}<br>
-      <b>Address:</b> ${a.address||'-'}<br>
-      <b>Interest Rate:</b> ${a.interest_rate||0}%<br>
-      <b>Account No.:</b> ${a.account_id}</p>
+      <h2>ACCOUNT STATEMENT — nEPCBSnp (T24 Edition)</h2>
+      <p><b>Account Name:</b> ${a.holder_name}<br><b>Address:</b> ${a.address||'-'}<br><b>Interest Rate:</b> ${a.interest_rate||0}%<br><b>Account No.:</b> ${a.account_id}</p>
       <table><thead><tr><th>Date</th><th>Doc No.</th><th>Description</th><th>DR/CR</th><th class="num">Amount</th><th class="num">Running Balance</th></tr></thead>
       <tbody>${d.entries.map(e=>`<tr><td>${e.tran_date}</td><td>${e.tran_id}</td><td>${e.particulars}</td><td>${e.dr_cr}</td><td class="num">${e.amount.toFixed(2)}</td><td class="num">${e.running_bal.toFixed(2)}</td></tr>`).join('')}</tbody></table>
       <script>window.onload=()=>window.print()<\/script></body></html>`);
     win.document.close();
   }
 
-  // ========== LEDGER PAGE ==========
+  // ========== LEDGER (SEARCH BY NAME FIXED) ==========
   function renderLedgerPage() {
-    contentArea.innerHTML = `
-      <div class="bc-page-header"><h2>Account Ledger</h2></div>
-      <div class="bc-card">
+    contentArea.innerHTML = `<div class="t24-page-header"><h2>AC.LEDGER — Account Statement</h2></div>
+      <div class="t24-card">
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <input id="acliAcc" placeholder="Enter Account ID or Customer Name (e.g. RAJU)" style="height:32px;width:320px;padding:0 10px;border:1px solid #8A8886;border-radius:4px;">
-          <button class="bc-btn primary" onclick="fetchLedgerPage()">🔍 Search & Fetch</button>
-          <button class="bc-btn" onclick="printStatement(document.getElementById('acliAcc').value.trim().toUpperCase())">🖨️ Print Statement</button>
+          <input id="acliAcc" placeholder="Enter Account ID or Customer Name (e.g. RAJU)" style="height:30px;width:320px;border:1px solid #888;padding:0 10px;">
+          <button class="t24-btn primary" onclick="fetchLedgerPage()">🔍 Search & Fetch</button>
+          <button class="t24-btn" onclick="printStatement(document.getElementById('acliAcc').value.trim().toUpperCase())">🖨️ Print Statement</button>
         </div>
         <div id="acliSearchList" style="margin-top:8px;"></div>
       </div>
-      <div class="bc-card" id="ledgerInfoBox" style="display:none;"></div>
-      <div class="bc-card">
-        <table class="bc-table"><thead><tr><th>Doc No.</th><th>Date</th><th>Description</th><th>DR/CR</th><th class="num">Amount</th><th class="num">Running Balance</th></tr></thead>
+      <div class="t24-card" id="ledgerInfoBox" style="display:none;"></div>
+      <div class="t24-card">
+        <table class="t24-table"><thead><tr><th>Doc No.</th><th>Date</th><th>Description</th><th>DR/CR</th><th class="num">Amount</th><th class="num">Running Balance</th></tr></thead>
         <tbody id="ledgerPageTbody"></tbody></table>
       </div>`;
   }
@@ -519,8 +556,7 @@
     const s = await api('/api/search-accounts?q=' + encodeURIComponent(q));
     if (!s.accounts.length) { setStatus('No matching accounts found', true); return; }
     if (s.accounts.length > 1 && !/^\d{10,}$/.test(q)) {
-      const listDiv = document.getElementById('acliSearchList');
-      listDiv.innerHTML = s.accounts.map(a => `<div style="padding:4px 8px;border-bottom:1px solid #eee;cursor:pointer;" onclick="document.getElementById('acliAcc').value='${a.account_id}';fetchLedgerPage()"><b>${a.account_id}</b> — ${a.holder_name} — Balance NPR ${a.balance.toFixed(2)}</div>`).join('');
+      document.getElementById('acliSearchList').innerHTML = s.accounts.map(a => `<div style="padding:4px 8px;border-bottom:1px solid #eee;cursor:pointer;" onclick="document.getElementById('acliAcc').value='${a.account_id}';fetchLedgerPage()"><b>${a.account_id}</b> — ${a.holder_name} — Balance NPR ${a.balance.toFixed(2)}</div>`).join('');
       return;
     }
     document.getElementById('acliSearchList').innerHTML = '';
@@ -533,22 +569,19 @@
     setStatus(`Ledger loaded for ${accId}`);
   }
 
-  // ========== TRANSACTION PAGES ==========
+  // ========== TRANSACTIONS ==========
   function renderDepositPage() {
-    contentArea.innerHTML = `<div class="bc-page-header"><h2>Cash Deposit (CR Customer / DR Vault)</h2></div>
-      <div class="bc-card"><div class="bc-form-grid">
-        <div>Account ID / Name</div><input id="depAcc" placeholder="ID or Name">
-        <div>Amount (NPR)</div><input id="depAmount" type="number" value="5000.00">
-        <div>Particulars</div><input id="depPart" value="CASH DEPOSIT" style="grid-column:span 3;">
-      </div><div style="margin-top:10px;"><button class="bc-btn primary" onclick="submitDeposit()">💾 Post Deposit</button></div></div>
+    contentArea.innerHTML = `<div class="t24-page-header"><h2>TELLER.DEPOSIT — Cash Deposit</h2></div>
+      <div class="t24-card"><div class="t24-form-grid">
+        <label>Account ID / Name</label><input id="depAcc" placeholder="ID or Name">
+        <label>Amount (NPR)</label><input id="depAmount" type="number" value="5000.00">
+        <label>Particulars</label><input id="depPart" value="CASH DEPOSIT" style="grid-column:span 3;">
+      </div><div style="margin-top:10px;"><button class="t24-btn primary" onclick="submitDeposit()">💾 Post Deposit</button></div></div>
       <div id="depositResult"></div>`;
   }
   async function submitDeposit() {
     let acc = document.getElementById('depAcc').value.trim().toUpperCase();
-    if (!/^\d{10,}$/.test(acc)) {
-      const s = await api('/api/search-accounts?q=' + encodeURIComponent(acc));
-      if (s.accounts.length) acc = s.accounts[0].account_id;
-    }
+    if (!/^\d{10,}$/.test(acc)) { const s = await api('/api/search-accounts?q=' + encodeURIComponent(acc)); if (s.accounts.length) acc = s.accounts[0].account_id; }
     try {
       const d = await api('/api/deposit', { method:'POST', body: JSON.stringify({ account_id:acc, amount:parseFloat(document.getElementById('depAmount').value), particulars:document.getElementById('depPart').value.toUpperCase() }) });
       setStatus(d.message);
@@ -558,20 +591,17 @@
   }
 
   function renderWithdrawPage() {
-    contentArea.innerHTML = `<div class="bc-page-header"><h2>Cash Withdrawal (DR Customer / CR Vault)</h2></div>
-      <div class="bc-card"><div class="bc-form-grid">
-        <div>Account ID / Name</div><input id="wdrAcc" placeholder="ID or Name">
-        <div>Amount (NPR)</div><input id="wdrAmount" type="number" value="2000.00">
-        <div>Particulars</div><input id="wdrPart" value="CASH WITHDRAWAL" style="grid-column:span 3;">
-      </div><div style="margin-top:10px;"><button class="bc-btn primary" onclick="submitWithdraw()">💾 Post Withdrawal</button></div></div>
+    contentArea.innerHTML = `<div class="t24-page-header"><h2>TELLER.WITHDRAW — Cash Withdrawal</h2></div>
+      <div class="t24-card"><div class="t24-form-grid">
+        <label>Account ID / Name</label><input id="wdrAcc" placeholder="ID or Name">
+        <label>Amount (NPR)</label><input id="wdrAmount" type="number" value="2000.00">
+        <label>Particulars</label><input id="wdrPart" value="CASH WITHDRAWAL" style="grid-column:span 3;">
+      </div><div style="margin-top:10px;"><button class="t24-btn primary" onclick="submitWithdraw()">💾 Post Withdrawal</button></div></div>
       <div id="withdrawResult"></div>`;
   }
   async function submitWithdraw() {
     let acc = document.getElementById('wdrAcc').value.trim().toUpperCase();
-    if (!/^\d{10,}$/.test(acc)) {
-      const s = await api('/api/search-accounts?q=' + encodeURIComponent(acc));
-      if (s.accounts.length) acc = s.accounts[0].account_id;
-    }
+    if (!/^\d{10,}$/.test(acc)) { const s = await api('/api/search-accounts?q=' + encodeURIComponent(acc)); if (s.accounts.length) acc = s.accounts[0].account_id; }
     try {
       const d = await api('/api/withdraw', { method:'POST', body: JSON.stringify({ account_id:acc, amount:parseFloat(document.getElementById('wdrAmount').value), particulars:document.getElementById('wdrPart').value.toUpperCase() }) });
       setStatus(d.message);
@@ -581,16 +611,14 @@
   }
 
   function renderTransferPage() {
-    contentArea.innerHTML = `<div class="bc-page-header"><h2>Fund Transfer</h2></div>
-      <div class="bc-card"><div class="bc-form-grid">
-        <div>From (DR)</div><input id="tmDrAcc" placeholder="ID or Name">
-        <div>To (CR)</div><input id="tmCrAcc" placeholder="ID or Name">
-        <div>Amount</div><input id="tmAmount" type="number" value="1000.00">
-        <div>Particulars (optional)</div><input id="tmPart" value="FUND TRANSFER">
-      </div>
-      <div style="margin-top:10px;"><button class="bc-btn primary" onclick="submitTransfer()">💾 Post Transfer</button></div>
-      <div style="font-size:12px;color:#605E5C;margin-top:6px;">ℹ️ Description will automatically include FROM and TO account ID/name (long names shortened but clear).</div>
-      </div>
+    contentArea.innerHTML = `<div class="t24-page-header"><h2>FUND.TRANSFER — Internal Transfer</h2></div>
+      <div class="t24-card"><div class="t24-form-grid">
+        <label>FROM (Debit)</label><input id="tmDrAcc" placeholder="ID or Name">
+        <label>TO (Credit)</label><input id="tmCrAcc" placeholder="ID or Name">
+        <label>Amount (NPR)</label><input id="tmAmount" type="number" value="1000.00">
+        <label>Particulars (optional)</label><input id="tmPart" value="FUND TRANSFER">
+      </div><div style="margin-top:10px;"><button class="t24-btn primary" onclick="submitTransfer()">💾 Post Transfer</button></div>
+      <div style="font-size:11px;color:#5c3a00;margin-top:6px;">ℹ️ Description auto-includes FROM and TO account ID/name (long names shortened but clear).</div></div>
       <div id="transferResult"></div>`;
   }
   async function submitTransfer() {
@@ -608,15 +636,15 @@
 
   // ========== OPEN ACCOUNT ==========
   function renderOpenAccount() {
-    contentArea.innerHTML = `<div class="bc-page-header"><h2>Open Account</h2></div>
-      <div class="bc-card"><div class="bc-form-grid">
-        <div>SOL ID</div><input id="oaacSol" value="100001" maxlength="6">
-        <div>Scheme Code</div><input id="oaacSchm" value="5012" maxlength="4">
-        <div>Holder Name</div><input id="oaacName" placeholder="Name">
-        <div>Address</div><input id="oaacAddress" placeholder="Address">
-        <div>Account Type</div><select id="oaacType"><option>SAVINGS</option><option>CURRENT</option><option>LOAN</option></select>
-        <div>Interest Rate (%)</div><input id="oaacRate" type="number" value="4.5">
-      </div><div style="margin-top:10px;"><button class="bc-btn primary" onclick="submitOpenAccount()">💾 Create Account</button></div></div>`;
+    contentArea.innerHTML = `<div class="t24-page-header"><h2>AC.OPEN — Open New Account</h2></div>
+      <div class="t24-card"><div class="t24-form-grid">
+        <label>SOL ID</label><input id="oaacSol" value="100001" maxlength="6">
+        <label>Scheme Code</label><input id="oaacSchm" value="5012" maxlength="4">
+        <label>Holder Name</label><input id="oaacName" placeholder="Name">
+        <label>Address</label><input id="oaacAddress" placeholder="Address">
+        <label>Account Type</label><select id="oaacType"><option>SAVINGS</option><option>CURRENT</option><option>LOAN</option></select>
+        <label>Interest Rate (%)</label><input id="oaacRate" type="number" value="4.5">
+      </div><div style="margin-top:10px;"><button class="t24-btn primary" onclick="submitOpenAccount()">💾 Create Account</button></div></div>`;
   }
   async function submitOpenAccount() {
     try {
@@ -632,12 +660,12 @@
     } catch(e){ setStatus(e.message, true); }
   }
 
-  // ========== APPROVALS ==========
+  // ========== APPROVALS (T24 INAU) ==========
   async function renderApprovalsPage() {
     const d = await api('/api/approvals');
-    contentArea.innerHTML = `<div class="bc-page-header"><h2>Approvals</h2></div>
-      <div class="bc-card"><table class="bc-table"><thead><tr><th>ID</th><th>Type</th><th>By</th><th>Status</th><th>Action</th></tr></thead>
-      <tbody>${d.approvals.map(a=>`<tr><td>${a.id}</td><td>${a.type}</td><td>${a.requested_by}</td><td>${a.status}</td><td>${a.status==='PENDING'?`<button class="bc-btn success small" onclick="approveAction(${a.id},'APPROVE')">Approve</button> <button class="bc-btn danger small" onclick="approveAction(${a.id},'REJECT')">Reject</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+    contentArea.innerHTML = `<div class="t24-page-header"><h2>INAU — Pending Approvals</h2></div>
+      <div class="t24-card"><table class="t24-table"><thead><tr><th>ID</th><th>Type</th><th>Requested By</th><th>At</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>${d.approvals.map(a=>`<tr><td>${a.id}</td><td>${a.type}</td><td>${a.requested_by}</td><td>${a.requested_at}</td><td>${a.status}</td><td>${a.status==='PENDING'?`<button class="t24-btn success small" onclick="approveAction(${a.id},'APPROVE')">Approve</button> <button class="t24-btn danger small" onclick="approveAction(${a.id},'REJECT')">Reject</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
   }
   async function approveAction(id, action) {
     const d = await api('/api/approvals/action', { method:'POST', body: JSON.stringify({ approval_id:id, action, note:'' }) });
@@ -647,9 +675,9 @@
   // ========== TRIAL BALANCE ==========
   async function renderTrialBalancePage() {
     const d = await api('/api/trial-balance');
-    contentArea.innerHTML = `<div class="bc-page-header"><h2>Trial Balance</h2></div>
-      <div class="bc-card"><b>Total DR:</b> NPR ${d.total_debit.toLocaleString()} | <b>Total CR:</b> NPR ${d.total_credit.toLocaleString()}
-      <table class="bc-table" style="margin-top:8px;"><thead><tr><th>Account</th><th>Holder</th><th>Type</th><th class="num">Balance</th></tr></thead>
+    contentArea.innerHTML = `<div class="t24-page-header"><h2>REPORT.TB — Trial Balance</h2></div>
+      <div class="t24-card"><b>Total DR:</b> NPR ${d.total_debit.toLocaleString()} | <b>Total CR:</b> NPR ${d.total_credit.toLocaleString()}
+      <table class="t24-table" style="margin-top:8px;"><thead><tr><th>Account</th><th>Holder</th><th>Type</th><th class="num">Balance</th></tr></thead>
       <tbody>${d.accounts.map(a=>`<tr><td>${a.account_id}</td><td>${a.holder_name}</td><td>${a.account_type}</td><td class="num">${a.balance.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`;
   }
 
@@ -657,32 +685,28 @@
   async function renderUsersPage() {
     const d = await api('/api/users');
     allUsersCache = d.users;
-    contentArea.innerHTML = `<div class="bc-page-header"><h2>Users — Editable</h2></div>
-      <div class="bc-card"><table class="bc-table"><thead><tr>
-        <th>User ID</th><th>Full Name</th><th>SOL</th><th>Branch</th><th>Role</th><th class="num">Txn Limit</th><th class="num">Approval Limit</th><th>Status</th><th>Edit</th>
+    contentArea.innerHTML = `<div class="t24-page-header"><h2>USER.EDIT — Users</h2></div>
+      <div class="t24-card"><table class="t24-table"><thead><tr>
+        <th>User ID</th><th>Full Name</th><th>SOL</th><th>Branch</th><th>Role</th><th class="num">Txn Limit</th><th class="num">Approval Limit</th><th>Status</th><th>Save</th>
       </tr></thead><tbody id="usersTbody"></tbody></table></div>`;
-    renderUsersEditableRows();
-  }
-  function renderUsersEditableRows() {
     document.getElementById('usersTbody').innerHTML = allUsersCache.map(u => `
       <tr data-uid="${u.user_id}">
-        <td><input class="u-full" value="${u.user_id}" readonly style="width:90px;"></td>
-        <td><input class="u-name" value="${u.full_name||''}" style="width:140px;"></td>
-        <td><input class="u-sol" value="${u.sol_id}" style="width:70px;"></td>
-        <td><input class="u-branch" value="${u.branch_name||''}" style="width:150px;"></td>
+        <td><input class="u-full" value="${u.user_id}" readonly style="width:80px;"></td>
+        <td><input class="u-name" value="${u.full_name||''}" style="width:130px;"></td>
+        <td><input class="u-sol" value="${u.sol_id}" style="width:65px;"></td>
+        <td><input class="u-branch" value="${u.branch_name||''}" style="width:140px;"></td>
         <td><select class="u-role"><option ${u.role==='OPUSER'?'selected':''}>OPUSER</option><option ${u.role==='ADMIN'?'selected':''}>ADMIN</option><option ${u.role==='MAKER'?'selected':''}>MAKER</option><option ${u.role==='CHECKER'?'selected':''}>CHECKER</option></select></td>
-        <td><input class="u-limit" type="number" value="${u.txn_limit}" style="width:90px;"></td>
-        <td><input class="u-alimit" type="number" value="${u.approval_limit}" style="width:90px;"></td>
+        <td><input class="u-limit" type="number" value="${u.txn_limit}" style="width:80px;"></td>
+        <td><input class="u-alimit" type="number" value="${u.approval_limit}" style="width:80px;"></td>
         <td><select class="u-status"><option ${u.status==='ACTIVE'?'selected':''}>ACTIVE</option><option ${u.status==='LOCKED'?'selected':''}>LOCKED</option></select></td>
-        <td><button class="bc-btn primary small" onclick="saveUserRow('${u.user_id}')">Save</button></td>
+        <td><button class="t24-btn primary small" onclick="saveUserRow('${u.user_id}')">Save</button></td>
       </tr>`).join('');
   }
   async function saveUserRow(uid) {
     const tr = document.querySelector(`tr[data-uid="${uid}"]`);
     try {
       const d = await api('/api/update-user', { method:'POST', body: JSON.stringify({
-        target_user: uid,
-        full_name: tr.querySelector('.u-name').value.toUpperCase(),
+        target_user: uid, full_name: tr.querySelector('.u-name').value.toUpperCase(),
         sol_id: tr.querySelector('.u-sol').value.trim(),
         branch_name: tr.querySelector('.u-branch').value.toUpperCase(),
         role: tr.querySelector('.u-role').value,
@@ -694,20 +718,21 @@
     } catch(e){ setStatus(e.message, true); }
   }
 
-  // ========== BRANCHES / SOL (EDITABLE) ==========
+  // ========== BRANCHES ==========
   async function renderBranchesPage() {
     const d = await api('/api/branches');
     allBranchesCache = d.branches;
-    contentArea.innerHTML = `<div class="bc-page-header"><h2>Branches / SOL — Editable</h2></div>
-      <div class="bc-card"><table class="bc-table"><thead><tr>
-        <th>SOL ID</th><th>Branch Name</th><th>Address</th><th>Save</th>
+    contentArea.innerHTML = `<div class="t24-page-header"><h2>BRANCH.EDIT — Branches / SOL</h2></div>
+      <div class="t24-card"><table class="t24-table"><thead><tr>
+        <th>SOL ID</th><th>Branch Name</th><th>Address</th><th>Company</th><th>Save</th>
       </tr></thead><tbody id="brTbody"></tbody></table></div>`;
     document.getElementById('brTbody').innerHTML = d.branches.map(b => `
       <tr data-sol="${b.sol_id}">
-        <td><input class="b-sol" value="${b.sol_id}" style="width:80px;"></td>
-        <td><input class="b-name" value="${b.branch_name}" style="width:220px;"></td>
-        <td><input class="b-addr" value="${b.address||''}" style="width:260px;"></td>
-        <td><button class="bc-btn primary small" onclick="saveBranchRow('${b.sol_id}')">Save</button></td>
+        <td><input class="b-sol" value="${b.sol_id}" style="width:75px;"></td>
+        <td><input class="b-name" value="${b.branch_name}" style="width:200px;"></td>
+        <td><input class="b-addr" value="${b.address||''}" style="width:230px;"></td>
+        <td><input class="b-comp" value="${b.company||''}" style="width:150px;"></td>
+        <td><button class="t24-btn primary small" onclick="saveBranchRow('${b.sol_id}')">Save</button></td>
       </tr>`).join('');
   }
   async function saveBranchRow(origSol) {
@@ -717,7 +742,8 @@
         original_sol_id: origSol,
         sol_id: tr.querySelector('.b-sol').value.trim(),
         branch_name: tr.querySelector('.b-name').value.toUpperCase(),
-        address: tr.querySelector('.b-addr').value.toUpperCase()
+        address: tr.querySelector('.b-addr').value.toUpperCase(),
+        company: tr.querySelector('.b-comp').value.toUpperCase()
       })});
       setStatus(d.message); renderBranchesPage();
     } catch(e){ setStatus(e.message, true); }
@@ -725,13 +751,13 @@
 
   // ========== SUPER ADMIN ==========
   function renderSuperAdminPage() {
-    contentArea.innerHTML = `<div class="bc-page-header"><h2>Super Admin Ops</h2></div>
-      <div class="bc-card"><h4>Change Password</h4>
-        <input id="saUser" value="TELLER01" placeholder="User ID"> <input id="saPass" value="newpass123" placeholder="New Password">
-        <button class="bc-btn primary" onclick="changePw()">Change</button></div>
-      <div class="bc-card"><h4>Change Balance</h4>
+    contentArea.innerHTML = `<div class="t24-page-header"><h2>SUPER.ADMIN — Operations</h2></div>
+      <div class="t24-card"><h3>Change Password</h3>
+        <input id="saUser" value="TELLER01"> <input id="saPass" value="newpass123">
+        <button class="t24-btn primary" onclick="changePw()">Change</button></div>
+      <div class="t24-card"><h3>Change Balance</h3>
         <input id="saAccId" value="100001501200000"> <input id="saNewBal" type="number" value="100000">
-        <button class="bc-btn primary" onclick="changeBal()">Set</button></div>`;
+        <button class="t24-btn primary" onclick="changeBal()">Set</button></div>`;
   }
   async function changePw() { const d = await api('/api/change-password', { method:'POST', body: JSON.stringify({ target_user:document.getElementById('saUser').value.toUpperCase(), new_password:document.getElementById('saPass').value })}); setStatus(d.message); }
   async function changeBal() { const d = await api('/api/opening-balance', { method:'POST', body: JSON.stringify({ account_id:document.getElementById('saAccId').value.toUpperCase(), new_balance:parseFloat(document.getElementById('saNewBal').value) })}); setStatus(d.message); }
@@ -747,7 +773,7 @@
     document.getElementById('copilotInput').value = '';
   }
 
-  document.querySelectorAll('input.upper').forEach(el => el.addEventListener('input', () => { el.value = el.value.toUpperCase(); }));
+  document.querySelectorAll('input').forEach(el => el.addEventListener('input', () => { if (el.classList.contains('upper')) el.value = el.value.toUpperCase(); }));
 </script>
 </body>
 </html>

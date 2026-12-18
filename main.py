@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-app = FastAPI(title="nEPCBSnp - Core Banking Solution")
+app = FastAPI(title="nEPCBSnp - Temenos T24 / Transact Edition")
 
 app.add_middleware(
     CORSMiddleware,
@@ -21,30 +21,23 @@ app.add_middleware(
 DB_NAME = os.environ.get("DB_NAME", "nepfosys.db")
 ACTIVE_SESSIONS = {}
 
-
 def today_ad():
     return datetime.now().strftime("%d-%m-%Y")
-
 
 def now_ad():
     return datetime.now().strftime("%d-%m-%Y %H:%M:%S")
 
-
 BOD_DATE = today_ad()
-
 
 def get_db():
     conn = sqlite3.connect(DB_NAME)
     conn.row_factory = sqlite3.Row
     return conn
 
-
 def hash_pw(password: str) -> str:
     return hashlib.sha256(password.encode()).hexdigest()
 
-
-def shorten_name(name: str, max_len: int = 18) -> str:
-    """Shorten a long account holder name but keep it understandable."""
+def shorten_name(name: str, max_len: int = 16) -> str:
     if not name:
         return ""
     name = " ".join(name.strip().upper().split())
@@ -53,7 +46,6 @@ def shorten_name(name: str, max_len: int = 18) -> str:
     words = name.split()
     if len(words) == 1:
         return name[:max_len - 1] + "."
-    # First full word + initials for remaining words
     first = words[0]
     rest_initials = " ".join(w[0] + "." for w in words[1:])
     candidate = f"{first} {rest_initials}".strip()
@@ -61,19 +53,21 @@ def shorten_name(name: str, max_len: int = 18) -> str:
         return candidate
     return name[:max_len - 1].rstrip() + "."
 
-
 def init_db():
     conn = get_db()
     cur = conn.cursor()
 
+    # T24-style company / branch (SOL)
     cur.execute("""
         CREATE TABLE IF NOT EXISTS branches (
             sol_id TEXT PRIMARY KEY,
             branch_name TEXT NOT NULL,
-            address TEXT DEFAULT ''
+            address TEXT DEFAULT '',
+            company TEXT DEFAULT 'NEPAL BANK LTD'
         )
     """)
 
+    # T24-style USER with roles: OPUSER / ADMIN / MAKER / CHECKER
     cur.execute("""
         CREATE TABLE IF NOT EXISTS users (
             user_id TEXT PRIMARY KEY,
@@ -89,9 +83,23 @@ def init_db():
         )
     """)
 
+    # T24 CUSTOMER table (separate from ACCOUNT)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS customers (
+            customer_id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            address TEXT DEFAULT '',
+            sol_id TEXT NOT NULL,
+            kyc_status TEXT DEFAULT 'VERIFIED',
+            created_at TEXT DEFAULT ''
+        )
+    """)
+
+    # T24 ACCOUNT table (linked to customer)
     cur.execute("""
         CREATE TABLE IF NOT EXISTS accounts (
             account_id TEXT PRIMARY KEY,
+            customer_id TEXT DEFAULT '',
             holder_name TEXT NOT NULL,
             address TEXT DEFAULT '',
             sol_id TEXT NOT NULL,
@@ -102,11 +110,11 @@ def init_db():
             opening_date TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'ACTIVE',
             interest_rate REAL DEFAULT 0.0,
-            maturity_date TEXT DEFAULT '',
-            loan_principal REAL DEFAULT 0.0
+            category TEXT DEFAULT 'CUSTOMER'  -- CUSTOMER or INTERNAL
         )
     """)
 
+    # T24 STMT.ENTRY (ledger)
     cur.execute("""
         CREATE TABLE IF NOT EXISTS ledger (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -125,6 +133,7 @@ def init_db():
         )
     """)
 
+    # T24 ACCOUNT.SEQUENCE
     cur.execute("""
         CREATE TABLE IF NOT EXISTS account_seq (
             sol_id TEXT NOT NULL,
@@ -134,6 +143,7 @@ def init_db():
         )
     """)
 
+    # T24 INAU / PENDING.APPROVAL
     cur.execute("""
         CREATE TABLE IF NOT EXISTS pending_approvals (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -147,6 +157,7 @@ def init_db():
         )
     """)
 
+    # T24 AUDIT
     cur.execute("""
         CREATE TABLE IF NOT EXISTS audit_log (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -157,6 +168,7 @@ def init_db():
         )
     """)
 
+    # T24 COB / DAY status
     cur.execute("""
         CREATE TABLE IF NOT EXISTS day_status (
             sol_id TEXT PRIMARY KEY,
@@ -166,55 +178,70 @@ def init_db():
         )
     """)
 
+    # ---- Seed Branch / Company ----
     cur.execute("SELECT COUNT(*) FROM branches")
     if cur.fetchone()[0] == 0:
         branches = [
-            ("100001", "PUNJAB NATIONAL BANK KTM", "Kathmandu Main Branch"),
-            ("100002", "THAPATHALI BRANCH", "Thapathali, Kathmandu"),
+            ("100001", "KATHMANDU MAIN BRANCH", "Kamaladi, Kathmandu", "NEPAL BANK LTD"),
+            ("100002", "THAPATHALI BRANCH", "Thapathali, Kathmandu", "NEPAL BANK LTD"),
         ]
-        cur.executemany("INSERT INTO branches VALUES (?, ?, ?)", branches)
+        cur.executemany("INSERT INTO branches VALUES (?, ?, ?, ?)", branches)
 
+    # ---- Seed Users ----
     cur.execute("SELECT COUNT(*) FROM users")
     if cur.fetchone()[0] == 0:
         users = [
-            ("OPUSER",   hash_pw("op123"),      "100001", "PUNJAB NATIONAL BANK KTM", "OPUSER",  "SUPER ADMIN (OP USER)", 999999999, 999999999, 0),
-            ("ADMIN",    hash_pw("admin123"),   "100001", "PUNJAB NATIONAL BANK KTM", "ADMIN",   "BRANCH ADMIN",          500000,    500000,    0),
-            ("TELLER01", hash_pw("finacle123"), "100001", "PUNJAB NATIONAL BANK KTM", "MAKER",   "HEAD TELLER",           50000,     50000,     0),
-            ("TELLER02", hash_pw("finacle123"), "100002", "THAPATHALI BRANCH",        "MAKER",   "TELLER THAPATHALI",     50000,     50000,     0),
-            ("MANAGER1", hash_pw("admin123"),   "100001", "PUNJAB NATIONAL BANK KTM", "CHECKER", "BRANCH MANAGER",        500000,    500000,    0),
+            ("OPUSER",   hash_pw("op123"),      "100001", "KATHMANDU MAIN BRANCH", "OPUSER",  "SUPER ADMIN (OP USER)", 999999999, 999999999, 0),
+            ("ADMIN",    hash_pw("admin123"),   "100001", "KATHMANDU MAIN BRANCH", "ADMIN",   "BRANCH ADMIN",          500000,    500000,    0),
+            ("TELLER01", hash_pw("finacle123"), "100001", "KATHMANDU MAIN BRANCH", "MAKER",   "HEAD TELLER",           50000,     50000,     0),
+            ("TELLER02", hash_pw("finacle123"), "100002", "THAPATHALI BRANCH",     "MAKER",   "TELLER THAPATHALI",     50000,     50000,     0),
+            ("MANAGER1", hash_pw("admin123"),   "100001", "KATHMANDU MAIN BRANCH", "CHECKER", "BRANCH MANAGER",        500000,    500000,    0),
         ]
         cur.executemany(
             "INSERT INTO users (user_id, password_hash, sol_id, branch_name, role, full_name, txn_limit, approval_limit, status, teller_cash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?)",
             users
         )
 
+    # ---- Seed COB day status ----
     cur.execute("SELECT COUNT(*) FROM day_status")
     if cur.fetchone()[0] == 0:
         cur.executemany("INSERT INTO day_status VALUES (?, 'OPEN', ?, '')",
                         [("100001", now_ad()), ("100002", now_ad())])
 
+    # ---- Seed Customers & Accounts ----
     cur.execute("SELECT COUNT(*) FROM accounts")
     if cur.fetchone()[0] == 0:
-        back_office = [
-            ("100001999900000", "KATHMANDU MAIN CASH VAULT", "KATHMANDU MAIN VAULT, NEPAL", "100001", "9999", "00000", "CASH", 5000000.00, BOD_DATE, "ACTIVE", 0.0, "", 0),
-            ("100002999900000", "THAPATHALI CASH VAULT",     "THAPATHALI, KATHMANDU",       "100002", "9999", "00000", "CASH", 3000000.00, BOD_DATE, "ACTIVE", 0.0, "", 0),
-            ("100001888800000", "RECONCILIATION ACCOUNT",    "HEAD OFFICE, KATHMANDU",      "100001", "8888", "00000", "RECON", 2500000.00, BOD_DATE, "ACTIVE", 0.0, "", 0),
-            ("100001777700000", "NRB ACCOUNT",               "NEPAL RASTRA BANK, KATHMANDU","100001", "7777", "00000", "NRB",   8000000.00, BOD_DATE, "ACTIVE", 0.0, "", 0),
+        # Internal (Back office) accounts
+        internal_accounts = [
+            ("100001999900000", "INTERNAL", "KATHMANDU MAIN CASH VAULT", "KATHMANDU MAIN VAULT, NEPAL", "100001", "9999", "00000", "CASH", 5000000.00, BOD_DATE, "ACTIVE", 0.0, "INTERNAL"),
+            ("100002999900000", "INTERNAL", "THAPATHALI CASH VAULT",     "THAPATHALI, KATHMANDU",       "100002", "9999", "00000", "CASH", 3000000.00, BOD_DATE, "ACTIVE", 0.0, "INTERNAL"),
+            ("100001888800000", "INTERNAL", "RECONCILIATION ACCOUNT",    "HEAD OFFICE, KATHMANDU",      "100001", "8888", "00000", "RECON", 2500000.00, BOD_DATE, "ACTIVE", 0.0, "INTERNAL"),
+            ("100001777700000", "INTERNAL", "NRB ACCOUNT",               "NEPAL RASTRA BANK, KATHMANDU","100001", "7777", "00000", "NRB",   8000000.00, BOD_DATE, "ACTIVE", 0.0, "INTERNAL"),
         ]
         cur.executemany(
-            "INSERT INTO accounts (account_id, holder_name, address, sol_id, scheme_code, seq_no, account_type, balance, opening_date, status, interest_rate, maturity_date, loan_principal) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            back_office
+            "INSERT INTO accounts (account_id, customer_id, holder_name, address, sol_id, scheme_code, seq_no, account_type, balance, opening_date, status, interest_rate, category) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            internal_accounts
         )
 
+        # Customers
         customers = [
-            ("100001501200000", "RAJU KHATRY",       "KATHMANDU, NEPAL", "100001", "5012", "00000", "SAVINGS", 45000.00, BOD_DATE, "ACTIVE", 4.5, "", 0),
-            ("100001501200001", "SADHANA PATHAK",    "LALITPUR, NEPAL",  "100001", "5012", "00001", "SAVINGS", 25000.00, BOD_DATE, "ACTIVE", 4.5, "", 0),
-            ("100001501200002", "SHREEANSH NIRAULA", "BHAKTAPUR, NEPAL", "100001", "5012", "00002", "SAVINGS", 5000000.00, BOD_DATE, "ACTIVE", 4.5, "", 0),
-            ("100002501200000", "UNNATI NIRAULA",    "THAPATHALI, KTM",  "100002", "5012", "00000", "SAVINGS", 12000.00, BOD_DATE, "ACTIVE", 4.5, "", 0),
+            ("CUST001", "RAJU KHATRY",       "KATHMANDU, NEPAL", "100001"),
+            ("CUST002", "SADHANA PATHAK",    "LALITPUR, NEPAL",  "100001"),
+            ("CUST003", "SHREEANSH NIRAULA", "BHAKTAPUR, NEPAL", "100001"),
+            ("CUST004", "UNNATI NIRAULA",    "THAPATHALI, KTM",  "100002"),
+        ]
+        cur.executemany("INSERT INTO customers (customer_id, name, address, sol_id, created_at) VALUES (?, ?, ?, ?, ?)",
+                        [(c[0], c[1], c[2], c[3], now_ad()) for c in customers])
+
+        customer_accounts = [
+            ("100001501200000", "CUST001", "RAJU KHATRY",       "KATHMANDU, NEPAL", "100001", "5012", "00000", "SAVINGS", 45000.00, BOD_DATE, "ACTIVE", 4.5, "CUSTOMER"),
+            ("100001501200001", "CUST002", "SADHANA PATHAK",    "LALITPUR, NEPAL",  "100001", "5012", "00001", "SAVINGS", 25000.00, BOD_DATE, "ACTIVE", 4.5, "CUSTOMER"),
+            ("100001501200002", "CUST003", "SHREEANSH NIRAULA", "BHAKTAPUR, NEPAL", "100001", "5012", "00002", "SAVINGS", 5000000.00, BOD_DATE, "ACTIVE", 4.5, "CUSTOMER"),
+            ("100002501200000", "CUST004", "UNNATI NIRAULA",    "THAPATHALI, KTM",  "100002", "5012", "00000", "SAVINGS", 12000.00, BOD_DATE, "ACTIVE", 4.5, "CUSTOMER"),
         ]
         cur.executemany(
-            "INSERT INTO accounts (account_id, holder_name, address, sol_id, scheme_code, seq_no, account_type, balance, opening_date, status, interest_rate, maturity_date, loan_principal) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            customers
+            "INSERT INTO accounts (account_id, customer_id, holder_name, address, sol_id, scheme_code, seq_no, account_type, balance, opening_date, status, interest_rate, category) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            customer_accounts
         )
 
         cur.execute("INSERT INTO account_seq (sol_id, scheme_code, last_seq) VALUES ('100001','5012',2)")
@@ -242,7 +269,6 @@ def init_db():
     conn.commit()
     conn.close()
 
-
 init_db()
 
 
@@ -253,13 +279,11 @@ class LoginRequest(BaseModel):
     password: str
     language: str = "INFENG"
 
-
 class TransactionRequest(BaseModel):
     dr_acc: str
     cr_acc: str
     amount: float
     particulars: str = ""
-
 
 class OpenAccountRequest(BaseModel):
     holder_name: str
@@ -269,12 +293,10 @@ class OpenAccountRequest(BaseModel):
     account_type: str = "SAVINGS"
     interest_rate: float = 4.5
 
-
 class DepositWithdrawRequest(BaseModel):
     account_id: str
     amount: float
     particulars: str = ""
-
 
 class EditAccountRequest(BaseModel):
     account_id: str
@@ -286,24 +308,22 @@ class EditAccountRequest(BaseModel):
     status: str = None
     interest_rate: float = None
 
-
 class CloseAccountRequest(BaseModel):
     account_id: str
     reason: str = ""
-
 
 class CreateBranchRequest(BaseModel):
     sol_id: str
     branch_name: str
     address: str = ""
-
+    company: str = "NEPAL BANK LTD"
 
 class UpdateBranchRequest(BaseModel):
     original_sol_id: str
     sol_id: str = None
     branch_name: str = None
     address: str = None
-
+    company: str = None
 
 class CreateUserRequest(BaseModel):
     user_id: str
@@ -315,11 +335,9 @@ class CreateUserRequest(BaseModel):
     approval_limit: float = 50000.0
     status: str = "ACTIVE"
 
-
 class ChangePasswordRequest(BaseModel):
     target_user: str
     new_password: str
-
 
 class UpdateUserRequest(BaseModel):
     target_user: str
@@ -331,20 +349,22 @@ class UpdateUserRequest(BaseModel):
     approval_limit: float = None
     status: str = None
 
-
 class UpdateOpeningBalanceRequest(BaseModel):
     account_id: str
     new_balance: float
 
-
 class DeleteAccountRequest(BaseModel):
     account_id: str
-
 
 class ApprovalActionRequest(BaseModel):
     approval_id: int
     action: str
     note: str = ""
+
+class CustomerRequest(BaseModel):
+    name: str
+    address: str = ""
+    sol_id: str = "100001"
 
 
 def verify_token(authorization: str = Header(None)):
@@ -352,16 +372,13 @@ def verify_token(authorization: str = Header(None)):
         raise HTTPException(status_code=401, detail="SESSION EXPIRED OR UNAUTHORIZED.")
     return ACTIVE_SESSIONS[authorization]
 
-
 def require_roles(session, allowed_roles):
     if session["role"] not in allowed_roles:
         raise HTTPException(status_code=403, detail=f"ACCESS DENIED. REQUIRED ROLE: {', '.join(allowed_roles)}.")
 
-
 def next_tran_id(cur):
     cur.execute("SELECT COUNT(*) FROM ledger")
     return f"S{1009 + cur.fetchone()[0]}"
-
 
 def next_account_number(cur, sol_id: str, scheme_code: str):
     cur.execute("SELECT last_seq FROM account_seq WHERE sol_id = ? AND scheme_code = ?", (sol_id, scheme_code))
@@ -377,6 +394,9 @@ def next_account_number(cur, sol_id: str, scheme_code: str):
     seq_str = f"{next_seq:05d}"
     return f"{sol_id}{scheme_code}{seq_str}", seq_str
 
+def next_customer_id(cur):
+    cur.execute("SELECT COUNT(*) FROM customers")
+    return f"CUST{cur.fetchone()[0] + 1:03d}"
 
 def queue_pending(cur, ptype, payload_json, requested_by):
     cur.execute(
@@ -384,11 +404,9 @@ def queue_pending(cur, ptype, payload_json, requested_by):
         (ptype, payload_json, requested_by, now_ad())
     )
 
-
 def log_audit(cur, action, details, performed_by):
     cur.execute("INSERT INTO audit_log (action, details, performed_by, performed_at) VALUES (?, ?, ?, ?)",
                 (action, details, performed_by, now_ad()))
-
 
 def ensure_day_open(cur, sol_id):
     cur.execute("SELECT status FROM day_status WHERE sol_id = ?", (sol_id,))
@@ -403,10 +421,8 @@ def ensure_day_open(cur, sol_id):
 def serve_ui():
     return FileResponse("index.html")
 
-
 @app.post("/api/login")
 def login(req: LoginRequest):
-    """Login without SOL ID - SOL is resolved automatically from the user record."""
     conn = get_db()
     cur = conn.cursor()
     cur.execute(
@@ -415,10 +431,8 @@ def login(req: LoginRequest):
     )
     user = cur.fetchone()
     conn.close()
-
     if not user:
         raise HTTPException(status_code=401, detail="INVALID USER ID OR PASSWORD.")
-
     token = secrets.token_hex(16)
     session_data = {
         "user_id": user["user_id"],
@@ -434,13 +448,13 @@ def login(req: LoginRequest):
     ACTIVE_SESSIONS[token] = session_data
     return {"token": token, "session": session_data}
 
-
 @app.post("/api/logout")
 def logout(authorization: str = Header(None)):
     if authorization in ACTIVE_SESSIONS:
         del ACTIVE_SESSIONS[authorization]
     return {"status": "LOGGED OUT"}
 
+# ---------- DAY OPEN / DAY CLOSE (T24 COB style) ----------
 
 @app.get("/api/day-status/{sol_id}")
 def get_day_status(sol_id: str, authorization: str = Header(None)):
@@ -458,7 +472,6 @@ def get_day_status(sol_id: str, authorization: str = Header(None)):
         return {"sol_id": sol_id, "status": "OPEN", "vault_debit_balance": vault_bal, "last_open": "", "last_close": ""}
     return {"sol_id": sol_id, "status": row["status"], "last_open": row["last_open"], "last_close": row["last_close"], "vault_debit_balance": vault_bal}
 
-
 @app.post("/api/day-open")
 def day_open(authorization: str = Header(None)):
     user = verify_token(authorization)
@@ -471,7 +484,6 @@ def day_open(authorization: str = Header(None)):
     conn.commit()
     conn.close()
     return {"message": f"DAY OPENED FOR SOL {sol_id} ({today_ad()})."}
-
 
 @app.post("/api/day-close")
 def day_close(authorization: str = Header(None)):
@@ -508,7 +520,6 @@ def day_close(authorization: str = Header(None)):
     conn.close()
     return {"message": f"DAY CLOSED FOR SOL {sol_id}. TELLER CASH / VAULT BALANCE = 0.00."}
 
-
 @app.get("/api/teller-cash")
 def get_teller_cash(authorization: str = Header(None)):
     user = verify_token(authorization)
@@ -527,6 +538,7 @@ def get_teller_cash(authorization: str = Header(None)):
     conn.close()
     return {"vault_debit_balance": vault_dr, "teller_cash_debit_balance": teller_cash, "day_status": ds["status"] if ds else "OPEN"}
 
+# ---------- ROLE CENTER (T24 Dashboard) ----------
 
 @app.get("/api/role-center")
 def role_center(authorization: str = Header(None)):
@@ -541,14 +553,10 @@ def role_center(authorization: str = Header(None)):
     total_recon = cur.fetchone()["total_recon"] or 0
     cur.execute("SELECT SUM(balance) as total_nrb FROM accounts WHERE account_type = 'NRB'")
     total_nrb = cur.fetchone()["total_nrb"] or 0
-    cur.execute("SELECT SUM(balance) as total_loans FROM accounts WHERE account_type = 'LOAN'")
-    total_loans = cur.fetchone()["total_loans"] or 0
     cur.execute("SELECT COUNT(*) as cnt FROM pending_approvals WHERE status = 'PENDING'")
     pending = cur.fetchone()["cnt"]
     cur.execute("SELECT COUNT(*) as cnt FROM ledger WHERE tran_date = ?", (today_ad(),))
     today_txns = cur.fetchone()["cnt"]
-    cur.execute("SELECT COUNT(*) as cnt FROM accounts WHERE status='ACTIVE' AND account_type NOT IN ('CASH','RECON','NRB')")
-    total_accounts = cur.fetchone()["cnt"]
     cur.execute("SELECT status FROM day_status WHERE sol_id = ?", (user["sol_id"],))
     ds = cur.fetchone()
     vault_id = user["sol_id"] + "999900000"
@@ -561,16 +569,13 @@ def role_center(authorization: str = Header(None)):
         "total_cash": round(total_cash, 2),
         "total_recon": round(total_recon, 2),
         "total_nrb": round(total_nrb, 2),
-        "total_loans": round(total_loans, 2),
         "pending_approvals": pending,
         "today_transactions": today_txns,
-        "total_accounts": total_accounts,
         "day_status": ds["status"] if ds else "OPEN",
         "vault_debit_balance": vault_bal
     }
 
-
-# ---------- TRANSFER (with auto from/to description) ----------
+# ---------- TRANSACTIONS (T24 FUND.TRANSFER / TELLER) ----------
 
 def _execute_transfer(cur, dr_acc, cr_acc, amount, particulars, posted_by, sol_id):
     ensure_day_open(cur, sol_id)
@@ -585,14 +590,10 @@ def _execute_transfer(cur, dr_acc, cr_acc, amount, particulars, posted_by, sol_i
     if dr["balance"] < amount:
         raise HTTPException(status_code=400, detail=f"INSUFFICIENT FUNDS IN {dr['account_id']}.")
 
-    # Build auto description: FROM account id/short-name -> TO account id/short-name
     dr_short = shorten_name(dr["holder_name"], 16)
     cr_short = shorten_name(cr["holder_name"], 16)
     auto_desc = f"FT FROM {dr['account_id']} ({dr_short}) TO {cr['account_id']} ({cr_short})"
-    if particulars and particulars.strip():
-        final_part = f"{particulars.upper()} | {auto_desc}"
-    else:
-        final_part = auto_desc
+    final_part = f"{particulars.upper()} | {auto_desc}" if particulars and particulars.strip() else auto_desc
 
     new_dr_bal = round(dr["balance"] - amount, 2)
     new_cr_bal = round(cr["balance"] + amount, 2)
@@ -601,7 +602,6 @@ def _execute_transfer(cur, dr_acc, cr_acc, amount, particulars, posted_by, sol_i
 
     cur.execute("UPDATE accounts SET balance = ? WHERE account_id = ?", (new_dr_bal, dr["account_id"]))
     cur.execute("UPDATE accounts SET balance = ? WHERE account_id = ?", (new_cr_bal, cr["account_id"]))
-
     cur.execute(
         "INSERT INTO ledger (tran_id, tran_date, account_id, dr_cr, amount, running_bal, particulars, posted_by, approved_by, sol_id, scheme_code, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (tran_id, tran_date, dr["account_id"], "DR", amount, new_dr_bal, final_part, posted_by, "APPROVED", dr["sol_id"], dr["scheme_code"], now_ad())
@@ -610,31 +610,16 @@ def _execute_transfer(cur, dr_acc, cr_acc, amount, particulars, posted_by, sol_i
         "INSERT INTO ledger (tran_id, tran_date, account_id, dr_cr, amount, running_bal, particulars, posted_by, approved_by, sol_id, scheme_code, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (tran_id, tran_date, cr["account_id"], "CR", amount, new_cr_bal, final_part, posted_by, "APPROVED", cr["sol_id"], cr["scheme_code"], now_ad())
     )
-    log_audit(cur, "TRANSFER", f"{dr_acc} -> {cr_acc} NPR {amount}", posted_by)
+    log_audit(cur, "FUND.TRANSFER", f"{dr_acc} -> {cr_acc} NPR {amount}", posted_by)
 
     posting_result = {
         "tran_id": tran_id,
-        "type": "TRANSFER",
-        "from": {
-            "account_id": dr["account_id"],
-            "name": dr["holder_name"],
-            "short_name": dr_short,
-            "debit": round(amount, 2),
-            "credit": 0.0,
-            "new_balance": new_dr_bal
-        },
-        "to": {
-            "account_id": cr["account_id"],
-            "name": cr["holder_name"],
-            "short_name": cr_short,
-            "debit": 0.0,
-            "credit": round(amount, 2),
-            "new_balance": new_cr_bal
-        },
+        "type": "FUND.TRANSFER",
+        "from": {"account_id": dr["account_id"], "name": dr["holder_name"], "short_name": dr_short, "debit": round(amount, 2), "credit": 0.0, "new_balance": new_dr_bal},
+        "to": {"account_id": cr["account_id"], "name": cr["holder_name"], "short_name": cr_short, "debit": 0.0, "credit": round(amount, 2), "new_balance": new_cr_bal},
         "description": final_part
     }
     return tran_id, dr["account_id"], cr["account_id"], posting_result
-
 
 @app.post("/api/tm")
 def post_transaction(req: TransactionRequest, authorization: str = Header(None)):
@@ -643,44 +628,26 @@ def post_transaction(req: TransactionRequest, authorization: str = Header(None))
         raise HTTPException(status_code=400, detail="AMOUNT MUST BE GREATER THAN ZERO.")
     if req.dr_acc.upper() == req.cr_acc.upper():
         raise HTTPException(status_code=400, detail="DEBIT AND CREDIT ACCOUNTS CANNOT BE SAME.")
-
     needs_approval = False
     if user["role"] not in ("OPUSER", "ADMIN"):
         if req.amount > float(user["txn_limit"]):
             needs_approval = True
-
     conn = get_db()
     cur = conn.cursor()
-
     if needs_approval:
-        payload = json.dumps({
-            "dr_acc": req.dr_acc.upper(),
-            "cr_acc": req.cr_acc.upper(),
-            "amount": req.amount,
-            "particulars": req.particulars.upper() if req.particulars else ""
-        })
+        payload = json.dumps({"dr_acc": req.dr_acc.upper(), "cr_acc": req.cr_acc.upper(), "amount": req.amount, "particulars": req.particulars.upper() if req.particulars else ""})
         queue_pending(cur, "TRANSFER", payload, user["user_id"])
         conn.commit()
         conn.close()
-        return {"message": f"Transfer NPR {req.amount:.2f} sent for approval."}
-
+        return {"message": f"FUND.TRANSFER NPR {req.amount:.2f} sent for approval (INAU)."}
     try:
-        tran_id, dr_id, cr_id, posting = _execute_transfer(
-            cur, req.dr_acc.upper(), req.cr_acc.upper(), req.amount,
-            req.particulars, user["user_id"], user["sol_id"]
-        )
+        tran_id, dr_id, cr_id, posting = _execute_transfer(cur, req.dr_acc.upper(), req.cr_acc.upper(), req.amount, req.particulars, user["user_id"], user["sol_id"])
     except HTTPException:
         conn.close()
         raise
     conn.commit()
     conn.close()
-    return {
-        "message": f"Transfer posted. Doc No {tran_id}. NPR {req.amount:.2f}",
-        "posting": posting
-    }
-
-
-# ---------- DEPOSIT ----------
+    return {"message": f"FUND.TRANSFER posted. Doc No {tran_id}. NPR {req.amount:.2f}", "posting": posting}
 
 def _execute_deposit(cur, account_id, amount, particulars, posted_by, sol_id):
     ensure_day_open(cur, sol_id)
@@ -695,13 +662,11 @@ def _execute_deposit(cur, account_id, amount, particulars, posted_by, sol_id):
     vault = cur.fetchone()
     if not vault:
         raise HTTPException(status_code=404, detail=f"VAULT {vault_id} NOT FOUND.")
-
     new_acc_bal = round(acc["balance"] + amount, 2)
     new_vault_bal = round(vault["balance"] - amount, 2)
     tran_id = next_tran_id(cur)
     tran_date = today_ad()
     part = particulars.upper() if particulars and particulars.strip() else "CASH DEPOSIT"
-
     cur.execute("UPDATE accounts SET balance = ? WHERE account_id = ?", (new_acc_bal, acc["account_id"]))
     cur.execute("UPDATE accounts SET balance = ? WHERE account_id = ?", (new_vault_bal, vault_id))
     cur.execute(
@@ -712,31 +677,16 @@ def _execute_deposit(cur, account_id, amount, particulars, posted_by, sol_id):
         "INSERT INTO ledger (tran_id, tran_date, account_id, dr_cr, amount, running_bal, particulars, posted_by, approved_by, sol_id, scheme_code, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (tran_id, tran_date, vault_id, "DR", amount, new_vault_bal, part, posted_by, "APPROVED", vault["sol_id"], vault["scheme_code"], now_ad())
     )
-    log_audit(cur, "DEPOSIT", f"{account_id} NPR {amount}", posted_by)
+    log_audit(cur, "TELLER.DEPOSIT", f"{account_id} NPR {amount}", posted_by)
 
     posting_result = {
         "tran_id": tran_id,
         "type": "DEPOSIT",
-        "account": {
-            "account_id": acc["account_id"],
-            "name": acc["holder_name"],
-            "short_name": shorten_name(acc["holder_name"], 16),
-            "debit": 0.0,
-            "credit": round(amount, 2),
-            "new_balance": new_acc_bal
-        },
-        "vault": {
-            "account_id": vault_id,
-            "name": vault["holder_name"],
-            "short_name": shorten_name(vault["holder_name"], 16),
-            "debit": round(amount, 2),
-            "credit": 0.0,
-            "new_balance": new_vault_bal
-        },
+        "account": {"account_id": acc["account_id"], "name": acc["holder_name"], "short_name": shorten_name(acc["holder_name"], 16), "debit": 0.0, "credit": round(amount, 2), "new_balance": new_acc_bal},
+        "vault": {"account_id": vault_id, "name": vault["holder_name"], "short_name": shorten_name(vault["holder_name"], 16), "debit": round(amount, 2), "credit": 0.0, "new_balance": new_vault_bal},
         "description": part
     }
     return tran_id, new_acc_bal, posting_result
-
 
 @app.post("/api/deposit")
 def deposit(req: DepositWithdrawRequest, authorization: str = Header(None)):
@@ -754,7 +704,7 @@ def deposit(req: DepositWithdrawRequest, authorization: str = Header(None)):
         queue_pending(cur, "DEPOSIT", payload, user["user_id"])
         conn.commit()
         conn.close()
-        return {"message": f"Deposit NPR {req.amount:.2f} sent for approval."}
+        return {"message": f"TELLER.DEPOSIT NPR {req.amount:.2f} sent for approval."}
     try:
         tran_id, new_bal, posting = _execute_deposit(cur, req.account_id.upper(), req.amount, req.particulars, user["user_id"], user["sol_id"])
     except HTTPException:
@@ -762,13 +712,7 @@ def deposit(req: DepositWithdrawRequest, authorization: str = Header(None)):
         raise
     conn.commit()
     conn.close()
-    return {
-        "message": f"Deposit posted. Doc No {tran_id}. New balance NPR {new_bal:.2f}",
-        "posting": posting
-    }
-
-
-# ---------- WITHDRAW ----------
+    return {"message": f"TELLER.DEPOSIT posted. Doc No {tran_id}. New balance NPR {new_bal:.2f}", "posting": posting}
 
 def _execute_withdraw(cur, account_id, amount, particulars, posted_by, sol_id):
     ensure_day_open(cur, sol_id)
@@ -785,13 +729,11 @@ def _execute_withdraw(cur, account_id, amount, particulars, posted_by, sol_id):
     vault = cur.fetchone()
     if not vault:
         raise HTTPException(status_code=404, detail=f"VAULT {vault_id} NOT FOUND.")
-
     new_acc_bal = round(acc["balance"] - amount, 2)
     new_vault_bal = round(vault["balance"] + amount, 2)
     tran_id = next_tran_id(cur)
     tran_date = today_ad()
     part = particulars.upper() if particulars and particulars.strip() else "CASH WITHDRAWAL"
-
     cur.execute("UPDATE accounts SET balance = ? WHERE account_id = ?", (new_acc_bal, acc["account_id"]))
     cur.execute("UPDATE accounts SET balance = ? WHERE account_id = ?", (new_vault_bal, vault_id))
     cur.execute(
@@ -802,31 +744,16 @@ def _execute_withdraw(cur, account_id, amount, particulars, posted_by, sol_id):
         "INSERT INTO ledger (tran_id, tran_date, account_id, dr_cr, amount, running_bal, particulars, posted_by, approved_by, sol_id, scheme_code, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (tran_id, tran_date, vault_id, "CR", amount, new_vault_bal, part, posted_by, "APPROVED", vault["sol_id"], vault["scheme_code"], now_ad())
     )
-    log_audit(cur, "WITHDRAW", f"{account_id} NPR {amount}", posted_by)
+    log_audit(cur, "TELLER.WITHDRAW", f"{account_id} NPR {amount}", posted_by)
 
     posting_result = {
         "tran_id": tran_id,
         "type": "WITHDRAW",
-        "account": {
-            "account_id": acc["account_id"],
-            "name": acc["holder_name"],
-            "short_name": shorten_name(acc["holder_name"], 16),
-            "debit": round(amount, 2),
-            "credit": 0.0,
-            "new_balance": new_acc_bal
-        },
-        "vault": {
-            "account_id": vault_id,
-            "name": vault["holder_name"],
-            "short_name": shorten_name(vault["holder_name"], 16),
-            "debit": 0.0,
-            "credit": round(amount, 2),
-            "new_balance": new_vault_bal
-        },
+        "account": {"account_id": acc["account_id"], "name": acc["holder_name"], "short_name": shorten_name(acc["holder_name"], 16), "debit": round(amount, 2), "credit": 0.0, "new_balance": new_acc_bal},
+        "vault": {"account_id": vault_id, "name": vault["holder_name"], "short_name": shorten_name(vault["holder_name"], 16), "debit": 0.0, "credit": round(amount, 2), "new_balance": new_vault_bal},
         "description": part
     }
     return tran_id, new_acc_bal, posting_result
-
 
 @app.post("/api/withdraw")
 def withdraw(req: DepositWithdrawRequest, authorization: str = Header(None)):
@@ -844,7 +771,7 @@ def withdraw(req: DepositWithdrawRequest, authorization: str = Header(None)):
         queue_pending(cur, "WITHDRAW", payload, user["user_id"])
         conn.commit()
         conn.close()
-        return {"message": f"Withdrawal NPR {req.amount:.2f} sent for approval."}
+        return {"message": f"TELLER.WITHDRAW NPR {req.amount:.2f} sent for approval."}
     try:
         tran_id, new_bal, posting = _execute_withdraw(cur, req.account_id.upper(), req.amount, req.particulars, user["user_id"], user["sol_id"])
     except HTTPException:
@@ -852,13 +779,9 @@ def withdraw(req: DepositWithdrawRequest, authorization: str = Header(None)):
         raise
     conn.commit()
     conn.close()
-    return {
-        "message": f"Withdrawal posted. Doc No {tran_id}. New balance NPR {new_bal:.2f}",
-        "posting": posting
-    }
+    return {"message": f"TELLER.WITHDRAW posted. Doc No {tran_id}. New balance NPR {new_bal:.2f}", "posting": posting}
 
-
-# ---------- ACCOUNTS / SEARCH / LEDGER ----------
+# ---------- SEARCH / ACCOUNTS / LEDGER ----------
 
 @app.get("/api/search-accounts")
 def search_accounts(q: str, authorization: str = Header(None)):
@@ -875,7 +798,6 @@ def search_accounts(q: str, authorization: str = Header(None)):
     rows = [dict(r) for r in cur.fetchall()]
     conn.close()
     return {"accounts": rows}
-
 
 @app.get("/api/account/{account_id}")
 def get_account(account_id: str, authorization: str = Header(None)):
@@ -908,7 +830,6 @@ def get_account(account_id: str, authorization: str = Header(None)):
         "is_asset_account": is_asset
     }
 
-
 @app.get("/api/acli/{account_id}")
 def get_ledger(account_id: str, authorization: str = Header(None)):
     verify_token(authorization)
@@ -923,7 +844,6 @@ def get_ledger(account_id: str, authorization: str = Header(None)):
     rows = [dict(r) for r in cur.fetchall()]
     conn.close()
     return {"account": dict(acc), "entries": rows}
-
 
 @app.get("/api/accounts")
 def list_accounts(authorization: str = Header(None)):
@@ -946,7 +866,6 @@ def list_accounts(authorization: str = Header(None)):
     conn.close()
     return {"accounts": rows}
 
-
 @app.post("/api/oaac")
 def open_account(req: OpenAccountRequest, authorization: str = Header(None)):
     user = verify_token(authorization)
@@ -965,26 +884,28 @@ def open_account(req: OpenAccountRequest, authorization: str = Header(None)):
         raise HTTPException(status_code=400, detail=f"SOL ID {sol_id} NOT REGISTERED.")
 
     if user["role"] in ("OPUSER", "ADMIN"):
+        cust_id = next_customer_id(cur)
+        cur.execute("INSERT INTO customers (customer_id, name, address, sol_id, created_at) VALUES (?, ?, ?, ?, ?)",
+                    (cust_id, req.holder_name.upper(), req.address.upper(), sol_id, now_ad()))
         full_id, seq_str = next_account_number(cur, sol_id, scheme_code)
         cur.execute(
-            "INSERT INTO accounts (account_id, holder_name, address, sol_id, scheme_code, seq_no, account_type, balance, opening_date, status, interest_rate) VALUES (?, ?, ?, ?, ?, ?, ?, 0.0, ?, 'ACTIVE', ?)",
-            (full_id, req.holder_name.upper(), req.address.upper(), sol_id, scheme_code, seq_str, req.account_type.upper(), today_ad(), req.interest_rate)
+            "INSERT INTO accounts (account_id, customer_id, holder_name, address, sol_id, scheme_code, seq_no, account_type, balance, opening_date, status, interest_rate, category) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0.0, ?, 'ACTIVE', ?, 'CUSTOMER')",
+            (full_id, cust_id, req.holder_name.upper(), req.address.upper(), sol_id, scheme_code, seq_str, req.account_type.upper(), today_ad(), req.interest_rate)
         )
         cur.execute(
             "INSERT INTO ledger (tran_id, tran_date, account_id, dr_cr, amount, running_bal, particulars, posted_by, approved_by, sol_id, scheme_code, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             ("INIT", today_ad(), full_id, "CR", 0.0, 0.0, "ACCOUNT OPENED", user["user_id"], "SYSTEM", sol_id, scheme_code, now_ad())
         )
-        log_audit(cur, "OPEN_ACCOUNT", f"{full_id} for {req.holder_name.upper()}", user["user_id"])
+        log_audit(cur, "AC.OPEN", f"{full_id} for {req.holder_name.upper()}", user["user_id"])
         conn.commit()
         conn.close()
-        return {"message": f"Account {full_id} created for {req.holder_name.upper()}.", "account_id": full_id}
+        return {"message": f"Account {full_id} created for {req.holder_name.upper()} (Customer {cust_id}).", "account_id": full_id}
     else:
         payload = json.dumps({"holder_name": req.holder_name.upper(), "address": req.address.upper(), "sol_id": sol_id, "scheme_code": scheme_code, "account_type": req.account_type.upper(), "interest_rate": req.interest_rate})
         queue_pending(cur, "OPEN_ACCOUNT", payload, user["user_id"])
         conn.commit()
         conn.close()
-        return {"message": f"Account opening for {req.holder_name.upper()} sent for approval."}
-
+        return {"message": f"Account opening for {req.holder_name.upper()} sent for approval (INAU)."}
 
 @app.post("/api/edit-account")
 def edit_account(req: EditAccountRequest, authorization: str = Header(None)):
@@ -1006,11 +927,10 @@ def edit_account(req: EditAccountRequest, authorization: str = Header(None)):
         raise HTTPException(status_code=400, detail="NOTHING TO UPDATE.")
     params.append(req.account_id.upper())
     cur.execute(f"UPDATE accounts SET {', '.join(updates)} WHERE account_id = ?", params)
-    log_audit(cur, "EDIT_ACCOUNT", req.account_id.upper(), user["user_id"])
+    log_audit(cur, "AC.EDIT", req.account_id.upper(), user["user_id"])
     conn.commit()
     conn.close()
     return {"message": f"Account {req.account_id.upper()} updated."}
-
 
 @app.post("/api/close-account")
 def close_account(req: CloseAccountRequest, authorization: str = Header(None)):
@@ -1034,11 +954,10 @@ def close_account(req: CloseAccountRequest, authorization: str = Header(None)):
         "INSERT INTO ledger (tran_id, tran_date, account_id, dr_cr, amount, running_bal, particulars, posted_by, approved_by, sol_id, scheme_code, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         ("CLOSE-" + req.account_id.upper(), today_ad(), req.account_id.upper(), "DR", 0.0, 0.0, f"ACCOUNT CLOSED — {req.reason.upper()}", user["user_id"], "APPROVED", acc["sol_id"], acc["scheme_code"], now_ad())
     )
-    log_audit(cur, "CLOSE_ACCOUNT", req.account_id.upper(), user["user_id"])
+    log_audit(cur, "AC.CLOSE", req.account_id.upper(), user["user_id"])
     conn.commit()
     conn.close()
     return {"message": f"Account {req.account_id.upper()} closed."}
-
 
 @app.get("/api/statement/{account_id}")
 def get_statement(account_id: str, authorization: str = Header(None)):
@@ -1055,7 +974,6 @@ def get_statement(account_id: str, authorization: str = Header(None)):
     conn.close()
     return {"account": {"account_id": acc["account_id"], "holder_name": acc["holder_name"], "address": acc["address"] or "", "interest_rate": acc["interest_rate"] or 0.0, "account_type": acc["account_type"], "balance": acc["balance"]}, "entries": entries}
 
-
 @app.get("/api/trial-balance")
 def trial_balance(authorization: str = Header(None)):
     verify_token(authorization)
@@ -1070,6 +988,7 @@ def trial_balance(authorization: str = Header(None)):
     conn.close()
     return {"accounts": rows, "total_balance": round(sum(r["balance"] for r in rows), 2), "total_debit": round(total_dr, 2), "total_credit": round(total_cr, 2)}
 
+# ---------- BRANCHES ----------
 
 @app.get("/api/branches")
 def list_branches(authorization: str = Header(None)):
@@ -1080,7 +999,6 @@ def list_branches(authorization: str = Header(None)):
     rows = [dict(r) for r in cur.fetchall()]
     conn.close()
     return {"branches": rows}
-
 
 @app.post("/api/branches")
 def create_branch(req: CreateBranchRequest, authorization: str = Header(None)):
@@ -1095,12 +1013,11 @@ def create_branch(req: CreateBranchRequest, authorization: str = Header(None)):
     if cur.fetchone():
         conn.close()
         raise HTTPException(status_code=400, detail=f"SOL ID {sol_id} EXISTS.")
-    cur.execute("INSERT INTO branches (sol_id, branch_name, address) VALUES (?, ?, ?)", (sol_id, req.branch_name.upper(), req.address.upper()))
-    log_audit(cur, "CREATE_BRANCH", sol_id, user["user_id"])
+    cur.execute("INSERT INTO branches (sol_id, branch_name, address, company) VALUES (?, ?, ?, ?)", (sol_id, req.branch_name.upper(), req.address.upper(), req.company.upper()))
+    log_audit(cur, "BRANCH.CREATE", sol_id, user["user_id"])
     conn.commit()
     conn.close()
     return {"message": f"Branch {sol_id} created."}
-
 
 @app.post("/api/update-branch")
 def update_branch(req: UpdateBranchRequest, authorization: str = Header(None)):
@@ -1116,16 +1033,18 @@ def update_branch(req: UpdateBranchRequest, authorization: str = Header(None)):
     new_sol = (req.sol_id or br["sol_id"]).strip()
     new_name = (req.branch_name or br["branch_name"]).upper()
     new_addr = (req.address if req.address is not None else br["address"]).upper()
-    cur.execute("UPDATE branches SET branch_name = ?, address = ? WHERE sol_id = ?", (new_name, new_addr, br["sol_id"]))
+    new_comp = (req.company if req.company is not None else br["company"]).upper()
+    cur.execute("UPDATE branches SET branch_name = ?, address = ?, company = ? WHERE sol_id = ?", (new_name, new_addr, new_comp, br["sol_id"]))
     if new_sol != br["sol_id"]:
         cur.execute("UPDATE branches SET sol_id = ? WHERE sol_id = ?", (new_sol, br["sol_id"]))
         cur.execute("UPDATE users SET sol_id = ? WHERE sol_id = ?", (new_sol, br["sol_id"]))
     cur.execute("UPDATE users SET branch_name = ? WHERE sol_id = ?", (new_name, new_sol))
-    log_audit(cur, "UPDATE_BRANCH", new_sol, user["user_id"])
+    log_audit(cur, "BRANCH.EDIT", new_sol, user["user_id"])
     conn.commit()
     conn.close()
     return {"message": f"Branch {new_sol} updated."}
 
+# ---------- USERS ----------
 
 @app.get("/api/users")
 def list_users(authorization: str = Header(None)):
@@ -1137,7 +1056,6 @@ def list_users(authorization: str = Header(None)):
     rows = [dict(r) for r in cur.fetchall()]
     conn.close()
     return {"users": rows}
-
 
 @app.post("/api/users")
 def create_user(req: CreateUserRequest, authorization: str = Header(None)):
@@ -1163,11 +1081,10 @@ def create_user(req: CreateUserRequest, authorization: str = Header(None)):
         "INSERT INTO users (user_id, password_hash, sol_id, branch_name, role, full_name, txn_limit, approval_limit, status, teller_cash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0.0)",
         (user_id, hash_pw(req.password), sol_id, br["branch_name"], role, req.full_name.upper(), req.txn_limit, req.approval_limit, req.status.upper())
     )
-    log_audit(cur, "CREATE_USER", user_id, admin["user_id"])
+    log_audit(cur, "USER.CREATE", user_id, admin["user_id"])
     conn.commit()
     conn.close()
     return {"message": f"User {user_id} created."}
-
 
 @app.post("/api/update-user")
 def update_user(req: UpdateUserRequest, authorization: str = Header(None)):
@@ -1197,11 +1114,10 @@ def update_user(req: UpdateUserRequest, authorization: str = Header(None)):
         raise HTTPException(status_code=400, detail="NOTHING TO UPDATE.")
     params.append(req.target_user.upper())
     cur.execute(f"UPDATE users SET {', '.join(updates)} WHERE user_id = ?", params)
-    log_audit(cur, "UPDATE_USER", req.target_user.upper(), admin["user_id"])
+    log_audit(cur, "USER.EDIT", req.target_user.upper(), admin["user_id"])
     conn.commit()
     conn.close()
     return {"message": f"User {req.target_user.upper()} updated."}
-
 
 @app.post("/api/change-password")
 def change_password(req: ChangePasswordRequest, authorization: str = Header(None)):
@@ -1214,11 +1130,10 @@ def change_password(req: ChangePasswordRequest, authorization: str = Header(None
         conn.close()
         raise HTTPException(status_code=404, detail="USER NOT FOUND.")
     cur.execute("UPDATE users SET password_hash = ? WHERE user_id = ?", (hash_pw(req.new_password), req.target_user.upper()))
-    log_audit(cur, "CHANGE_PASSWORD", req.target_user.upper(), admin["user_id"])
+    log_audit(cur, "USER.PASSWORD", req.target_user.upper(), admin["user_id"])
     conn.commit()
     conn.close()
     return {"message": f"Password changed for {req.target_user.upper()}."}
-
 
 @app.post("/api/opening-balance")
 def update_opening_balance(req: UpdateOpeningBalanceRequest, authorization: str = Header(None)):
@@ -1241,7 +1156,6 @@ def update_opening_balance(req: UpdateOpeningBalanceRequest, authorization: str 
     conn.close()
     return {"message": f"Balance set to NPR {req.new_balance:.2f}."}
 
-
 @app.post("/api/delete-account")
 def delete_account(req: DeleteAccountRequest, authorization: str = Header(None)):
     admin = verify_token(authorization)
@@ -1262,6 +1176,7 @@ def delete_account(req: DeleteAccountRequest, authorization: str = Header(None))
     conn.close()
     return {"message": f"Account {req.account_id.upper()} deleted."}
 
+# ---------- APPROVALS ----------
 
 @app.get("/api/approvals")
 def list_approvals(authorization: str = Header(None)):
@@ -1273,7 +1188,6 @@ def list_approvals(authorization: str = Header(None)):
     rows = [dict(r) for r in cur.fetchall()]
     conn.close()
     return {"approvals": rows}
-
 
 @app.post("/api/approvals/action")
 def approval_action(req: ApprovalActionRequest, authorization: str = Header(None)):
@@ -1303,7 +1217,7 @@ def approval_action(req: ApprovalActionRequest, authorization: str = Header(None
         elif ap["type"] == "OPEN_ACCOUNT":
             full_id, seq_str = next_account_number(cur, payload["sol_id"], payload["scheme_code"])
             cur.execute(
-                "INSERT INTO accounts (account_id, holder_name, address, sol_id, scheme_code, seq_no, account_type, balance, opening_date, status, interest_rate) VALUES (?, ?, ?, ?, ?, ?, ?, 0.0, ?, 'ACTIVE', ?)",
+                "INSERT INTO accounts (account_id, customer_id, holder_name, address, sol_id, scheme_code, seq_no, account_type, balance, opening_date, status, interest_rate, category) VALUES (?, 'INTERNAL', ?, ?, ?, ?, ?, ?, 0.0, ?, 'ACTIVE', ?, 'CUSTOMER')",
                 (full_id, payload["holder_name"], payload.get("address", ""), payload["sol_id"], payload["scheme_code"], seq_str, payload["account_type"], today_ad(), payload.get("interest_rate", 4.5))
             )
     except HTTPException as ex:
@@ -1313,7 +1227,6 @@ def approval_action(req: ApprovalActionRequest, authorization: str = Header(None
     conn.commit()
     conn.close()
     return {"message": f"Approval #{req.approval_id} approved."}
-
 
 if __name__ == "__main__":
     import uvicorn
