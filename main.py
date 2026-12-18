@@ -43,6 +43,25 @@ def hash_pw(password: str) -> str:
     return hashlib.sha256(password.encode()).hexdigest()
 
 
+def shorten_name(name: str, max_len: int = 18) -> str:
+    """Shorten a long account holder name but keep it understandable."""
+    if not name:
+        return ""
+    name = " ".join(name.strip().upper().split())
+    if len(name) <= max_len:
+        return name
+    words = name.split()
+    if len(words) == 1:
+        return name[:max_len - 1] + "."
+    # First full word + initials for remaining words
+    first = words[0]
+    rest_initials = " ".join(w[0] + "." for w in words[1:])
+    candidate = f"{first} {rest_initials}".strip()
+    if len(candidate) <= max_len:
+        return candidate
+    return name[:max_len - 1].rstrip() + "."
+
+
 def init_db():
     conn = get_db()
     cur = conn.cursor()
@@ -227,10 +246,11 @@ def init_db():
 init_db()
 
 
+# ---------- Models ----------
+
 class LoginRequest(BaseModel):
     user_id: str
     password: str
-    sol_id: str
     language: str = "INFENG"
 
 
@@ -238,7 +258,7 @@ class TransactionRequest(BaseModel):
     dr_acc: str
     cr_acc: str
     amount: float
-    particulars: str
+    particulars: str = ""
 
 
 class OpenAccountRequest(BaseModel):
@@ -253,7 +273,7 @@ class OpenAccountRequest(BaseModel):
 class DepositWithdrawRequest(BaseModel):
     account_id: str
     amount: float
-    particulars: str
+    particulars: str = ""
 
 
 class EditAccountRequest(BaseModel):
@@ -303,7 +323,6 @@ class ChangePasswordRequest(BaseModel):
 
 class UpdateUserRequest(BaseModel):
     target_user: str
-    new_user_id: str = None
     full_name: str = None
     sol_id: str = None
     branch_name: str = None
@@ -378,6 +397,8 @@ def ensure_day_open(cur, sol_id):
         raise HTTPException(status_code=400, detail="DAY IS CLOSED. PERFORM DAY OPEN FIRST.")
 
 
+# ---------- Routes ----------
+
 @app.get("/")
 def serve_ui():
     return FileResponse("index.html")
@@ -385,17 +406,18 @@ def serve_ui():
 
 @app.post("/api/login")
 def login(req: LoginRequest):
+    """Login without SOL ID - SOL is resolved automatically from the user record."""
     conn = get_db()
     cur = conn.cursor()
     cur.execute(
-        "SELECT * FROM users WHERE user_id = ? AND password_hash = ? AND sol_id = ? AND status = 'ACTIVE'",
-        (req.user_id.upper(), hash_pw(req.password), req.sol_id.upper())
+        "SELECT * FROM users WHERE user_id = ? AND password_hash = ? AND status = 'ACTIVE'",
+        (req.user_id.upper(), hash_pw(req.password))
     )
     user = cur.fetchone()
     conn.close()
 
     if not user:
-        raise HTTPException(status_code=401, detail="INVALID USER ID, PASSWORD, OR SOL ID.")
+        raise HTTPException(status_code=401, detail="INVALID USER ID OR PASSWORD.")
 
     token = secrets.token_hex(16)
     session_data = {
@@ -548,6 +570,8 @@ def role_center(authorization: str = Header(None)):
     }
 
 
+# ---------- TRANSFER (with auto from/to description) ----------
+
 def _execute_transfer(cur, dr_acc, cr_acc, amount, particulars, posted_by, sol_id):
     ensure_day_open(cur, sol_id)
     cur.execute("SELECT * FROM accounts WHERE account_id = ?", (dr_acc,))
@@ -560,22 +584,56 @@ def _execute_transfer(cur, dr_acc, cr_acc, amount, particulars, posted_by, sol_i
         raise HTTPException(status_code=400, detail="ACCOUNT IS NOT ACTIVE.")
     if dr["balance"] < amount:
         raise HTTPException(status_code=400, detail=f"INSUFFICIENT FUNDS IN {dr['account_id']}.")
+
+    # Build auto description: FROM account id/short-name -> TO account id/short-name
+    dr_short = shorten_name(dr["holder_name"], 16)
+    cr_short = shorten_name(cr["holder_name"], 16)
+    auto_desc = f"FT FROM {dr['account_id']} ({dr_short}) TO {cr['account_id']} ({cr_short})"
+    if particulars and particulars.strip():
+        final_part = f"{particulars.upper()} | {auto_desc}"
+    else:
+        final_part = auto_desc
+
     new_dr_bal = round(dr["balance"] - amount, 2)
     new_cr_bal = round(cr["balance"] + amount, 2)
     tran_id = next_tran_id(cur)
     tran_date = today_ad()
+
     cur.execute("UPDATE accounts SET balance = ? WHERE account_id = ?", (new_dr_bal, dr["account_id"]))
     cur.execute("UPDATE accounts SET balance = ? WHERE account_id = ?", (new_cr_bal, cr["account_id"]))
+
     cur.execute(
         "INSERT INTO ledger (tran_id, tran_date, account_id, dr_cr, amount, running_bal, particulars, posted_by, approved_by, sol_id, scheme_code, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (tran_id, tran_date, dr["account_id"], "DR", amount, new_dr_bal, particulars.upper(), posted_by, "APPROVED", dr["sol_id"], dr["scheme_code"], now_ad())
+        (tran_id, tran_date, dr["account_id"], "DR", amount, new_dr_bal, final_part, posted_by, "APPROVED", dr["sol_id"], dr["scheme_code"], now_ad())
     )
     cur.execute(
         "INSERT INTO ledger (tran_id, tran_date, account_id, dr_cr, amount, running_bal, particulars, posted_by, approved_by, sol_id, scheme_code, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (tran_id, tran_date, cr["account_id"], "CR", amount, new_cr_bal, particulars.upper(), posted_by, "APPROVED", cr["sol_id"], cr["scheme_code"], now_ad())
+        (tran_id, tran_date, cr["account_id"], "CR", amount, new_cr_bal, final_part, posted_by, "APPROVED", cr["sol_id"], cr["scheme_code"], now_ad())
     )
     log_audit(cur, "TRANSFER", f"{dr_acc} -> {cr_acc} NPR {amount}", posted_by)
-    return tran_id, dr["account_id"], cr["account_id"]
+
+    posting_result = {
+        "tran_id": tran_id,
+        "type": "TRANSFER",
+        "from": {
+            "account_id": dr["account_id"],
+            "name": dr["holder_name"],
+            "short_name": dr_short,
+            "debit": round(amount, 2),
+            "credit": 0.0,
+            "new_balance": new_dr_bal
+        },
+        "to": {
+            "account_id": cr["account_id"],
+            "name": cr["holder_name"],
+            "short_name": cr_short,
+            "debit": 0.0,
+            "credit": round(amount, 2),
+            "new_balance": new_cr_bal
+        },
+        "description": final_part
+    }
+    return tran_id, dr["account_id"], cr["account_id"], posting_result
 
 
 @app.post("/api/tm")
@@ -595,21 +653,34 @@ def post_transaction(req: TransactionRequest, authorization: str = Header(None))
     cur = conn.cursor()
 
     if needs_approval:
-        payload = json.dumps({"dr_acc": req.dr_acc.upper(), "cr_acc": req.cr_acc.upper(), "amount": req.amount, "particulars": req.particulars.upper()})
+        payload = json.dumps({
+            "dr_acc": req.dr_acc.upper(),
+            "cr_acc": req.cr_acc.upper(),
+            "amount": req.amount,
+            "particulars": req.particulars.upper() if req.particulars else ""
+        })
         queue_pending(cur, "TRANSFER", payload, user["user_id"])
         conn.commit()
         conn.close()
         return {"message": f"Transfer NPR {req.amount:.2f} sent for approval."}
 
     try:
-        tran_id, dr_id, cr_id = _execute_transfer(cur, req.dr_acc.upper(), req.cr_acc.upper(), req.amount, req.particulars, user["user_id"], user["sol_id"])
+        tran_id, dr_id, cr_id, posting = _execute_transfer(
+            cur, req.dr_acc.upper(), req.cr_acc.upper(), req.amount,
+            req.particulars, user["user_id"], user["sol_id"]
+        )
     except HTTPException:
         conn.close()
         raise
     conn.commit()
     conn.close()
-    return {"message": f"Transfer posted. Doc No {tran_id}. From {dr_id} to {cr_id} NPR {req.amount:.2f}"}
+    return {
+        "message": f"Transfer posted. Doc No {tran_id}. NPR {req.amount:.2f}",
+        "posting": posting
+    }
 
+
+# ---------- DEPOSIT ----------
 
 def _execute_deposit(cur, account_id, amount, particulars, posted_by, sol_id):
     ensure_day_open(cur, sol_id)
@@ -624,11 +695,13 @@ def _execute_deposit(cur, account_id, amount, particulars, posted_by, sol_id):
     vault = cur.fetchone()
     if not vault:
         raise HTTPException(status_code=404, detail=f"VAULT {vault_id} NOT FOUND.")
+
     new_acc_bal = round(acc["balance"] + amount, 2)
     new_vault_bal = round(vault["balance"] - amount, 2)
     tran_id = next_tran_id(cur)
     tran_date = today_ad()
-    part = particulars.upper() if particulars else "CASH DEPOSIT"
+    part = particulars.upper() if particulars and particulars.strip() else "CASH DEPOSIT"
+
     cur.execute("UPDATE accounts SET balance = ? WHERE account_id = ?", (new_acc_bal, acc["account_id"]))
     cur.execute("UPDATE accounts SET balance = ? WHERE account_id = ?", (new_vault_bal, vault_id))
     cur.execute(
@@ -640,7 +713,29 @@ def _execute_deposit(cur, account_id, amount, particulars, posted_by, sol_id):
         (tran_id, tran_date, vault_id, "DR", amount, new_vault_bal, part, posted_by, "APPROVED", vault["sol_id"], vault["scheme_code"], now_ad())
     )
     log_audit(cur, "DEPOSIT", f"{account_id} NPR {amount}", posted_by)
-    return tran_id, new_acc_bal
+
+    posting_result = {
+        "tran_id": tran_id,
+        "type": "DEPOSIT",
+        "account": {
+            "account_id": acc["account_id"],
+            "name": acc["holder_name"],
+            "short_name": shorten_name(acc["holder_name"], 16),
+            "debit": 0.0,
+            "credit": round(amount, 2),
+            "new_balance": new_acc_bal
+        },
+        "vault": {
+            "account_id": vault_id,
+            "name": vault["holder_name"],
+            "short_name": shorten_name(vault["holder_name"], 16),
+            "debit": round(amount, 2),
+            "credit": 0.0,
+            "new_balance": new_vault_bal
+        },
+        "description": part
+    }
+    return tran_id, new_acc_bal, posting_result
 
 
 @app.post("/api/deposit")
@@ -655,20 +750,25 @@ def deposit(req: DepositWithdrawRequest, authorization: str = Header(None)):
     conn = get_db()
     cur = conn.cursor()
     if needs_approval:
-        payload = json.dumps({"account_id": req.account_id.upper(), "amount": req.amount, "particulars": req.particulars.upper(), "sol_id": user["sol_id"]})
+        payload = json.dumps({"account_id": req.account_id.upper(), "amount": req.amount, "particulars": req.particulars.upper() if req.particulars else "", "sol_id": user["sol_id"]})
         queue_pending(cur, "DEPOSIT", payload, user["user_id"])
         conn.commit()
         conn.close()
         return {"message": f"Deposit NPR {req.amount:.2f} sent for approval."}
     try:
-        tran_id, new_bal = _execute_deposit(cur, req.account_id.upper(), req.amount, req.particulars, user["user_id"], user["sol_id"])
+        tran_id, new_bal, posting = _execute_deposit(cur, req.account_id.upper(), req.amount, req.particulars, user["user_id"], user["sol_id"])
     except HTTPException:
         conn.close()
         raise
     conn.commit()
     conn.close()
-    return {"message": f"Deposit posted. Doc No {tran_id}. CR Customer + DR Vault. New balance NPR {new_bal:.2f}"}
+    return {
+        "message": f"Deposit posted. Doc No {tran_id}. New balance NPR {new_bal:.2f}",
+        "posting": posting
+    }
 
+
+# ---------- WITHDRAW ----------
 
 def _execute_withdraw(cur, account_id, amount, particulars, posted_by, sol_id):
     ensure_day_open(cur, sol_id)
@@ -685,11 +785,13 @@ def _execute_withdraw(cur, account_id, amount, particulars, posted_by, sol_id):
     vault = cur.fetchone()
     if not vault:
         raise HTTPException(status_code=404, detail=f"VAULT {vault_id} NOT FOUND.")
+
     new_acc_bal = round(acc["balance"] - amount, 2)
     new_vault_bal = round(vault["balance"] + amount, 2)
     tran_id = next_tran_id(cur)
     tran_date = today_ad()
-    part = particulars.upper() if particulars else "CASH WITHDRAWAL"
+    part = particulars.upper() if particulars and particulars.strip() else "CASH WITHDRAWAL"
+
     cur.execute("UPDATE accounts SET balance = ? WHERE account_id = ?", (new_acc_bal, acc["account_id"]))
     cur.execute("UPDATE accounts SET balance = ? WHERE account_id = ?", (new_vault_bal, vault_id))
     cur.execute(
@@ -701,7 +803,29 @@ def _execute_withdraw(cur, account_id, amount, particulars, posted_by, sol_id):
         (tran_id, tran_date, vault_id, "CR", amount, new_vault_bal, part, posted_by, "APPROVED", vault["sol_id"], vault["scheme_code"], now_ad())
     )
     log_audit(cur, "WITHDRAW", f"{account_id} NPR {amount}", posted_by)
-    return tran_id, new_acc_bal
+
+    posting_result = {
+        "tran_id": tran_id,
+        "type": "WITHDRAW",
+        "account": {
+            "account_id": acc["account_id"],
+            "name": acc["holder_name"],
+            "short_name": shorten_name(acc["holder_name"], 16),
+            "debit": round(amount, 2),
+            "credit": 0.0,
+            "new_balance": new_acc_bal
+        },
+        "vault": {
+            "account_id": vault_id,
+            "name": vault["holder_name"],
+            "short_name": shorten_name(vault["holder_name"], 16),
+            "debit": 0.0,
+            "credit": round(amount, 2),
+            "new_balance": new_vault_bal
+        },
+        "description": part
+    }
+    return tran_id, new_acc_bal, posting_result
 
 
 @app.post("/api/withdraw")
@@ -716,20 +840,25 @@ def withdraw(req: DepositWithdrawRequest, authorization: str = Header(None)):
     conn = get_db()
     cur = conn.cursor()
     if needs_approval:
-        payload = json.dumps({"account_id": req.account_id.upper(), "amount": req.amount, "particulars": req.particulars.upper(), "sol_id": user["sol_id"]})
+        payload = json.dumps({"account_id": req.account_id.upper(), "amount": req.amount, "particulars": req.particulars.upper() if req.particulars else "", "sol_id": user["sol_id"]})
         queue_pending(cur, "WITHDRAW", payload, user["user_id"])
         conn.commit()
         conn.close()
         return {"message": f"Withdrawal NPR {req.amount:.2f} sent for approval."}
     try:
-        tran_id, new_bal = _execute_withdraw(cur, req.account_id.upper(), req.amount, req.particulars, user["user_id"], user["sol_id"])
+        tran_id, new_bal, posting = _execute_withdraw(cur, req.account_id.upper(), req.amount, req.particulars, user["user_id"], user["sol_id"])
     except HTTPException:
         conn.close()
         raise
     conn.commit()
     conn.close()
-    return {"message": f"Withdrawal posted. Doc No {tran_id}. DR Customer + CR Vault. New balance NPR {new_bal:.2f}"}
+    return {
+        "message": f"Withdrawal posted. Doc No {tran_id}. New balance NPR {new_bal:.2f}",
+        "posting": posting
+    }
 
+
+# ---------- ACCOUNTS / SEARCH / LEDGER ----------
 
 @app.get("/api/search-accounts")
 def search_accounts(q: str, authorization: str = Header(None)):
@@ -1166,11 +1295,11 @@ def approval_action(req: ApprovalActionRequest, authorization: str = Header(None
     payload = json.loads(ap["payload"])
     try:
         if ap["type"] == "TRANSFER":
-            _execute_transfer(cur, payload["dr_acc"], payload["cr_acc"], payload["amount"], payload["particulars"], ap["requested_by"], user["sol_id"])
+            _execute_transfer(cur, payload["dr_acc"], payload["cr_acc"], payload["amount"], payload.get("particulars", ""), ap["requested_by"], user["sol_id"])
         elif ap["type"] == "DEPOSIT":
-            _execute_deposit(cur, payload["account_id"], payload["amount"], payload["particulars"], ap["requested_by"], payload["sol_id"])
+            _execute_deposit(cur, payload["account_id"], payload["amount"], payload.get("particulars", ""), ap["requested_by"], payload["sol_id"])
         elif ap["type"] == "WITHDRAW":
-            _execute_withdraw(cur, payload["account_id"], payload["amount"], payload["particulars"], ap["requested_by"], payload["sol_id"])
+            _execute_withdraw(cur, payload["account_id"], payload["amount"], payload.get("particulars", ""), ap["requested_by"], payload["sol_id"])
         elif ap["type"] == "OPEN_ACCOUNT":
             full_id, seq_str = next_account_number(cur, payload["sol_id"], payload["scheme_code"])
             cur.execute(
